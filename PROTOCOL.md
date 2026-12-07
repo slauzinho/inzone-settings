@@ -159,17 +159,17 @@ From the `EVENT_ID` enum in INZONE Hub's own DLL, via openinzone `src/OpenInzone
 | `0x03` | firmware version | layout undocumented | not decoded |
 | `0x04` | battery | headsets: `[status, percent]` | H9 II (zoneout), H9 |
 | `0x06`-`0x08` | all settings, parts 1 to 3 | every setting in id order, `0xFF` where absent | Buds, H9 |
-| `0x21` | headphone volume | `[mute, 0-30, percent]` | H9 II (zoneout) |
-| `0x22` | game/chat balance | `[0-100]`, 0 all game, 100 all chat | H9 II (zoneout) |
-| `0x23` | sidetone | `[0-10, percent]` | H9 II (zoneout) |
+| `0x21` | headphone volume | `[mute, 0-30, percent]` | H9 II (zoneout). Level written here ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). A SET's `0x20` NTFY echoes the request bytes; a written mute is echoed and never applied ([evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)). |
+| `0x22` | game/chat balance | `[0-100]`, 0 all game, 100 all chat | H9 II (zoneout), written here ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
+| `0x23` | sidetone | `[0-10, percent]` | H9 II (zoneout), written here ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
 | `0x24` | microphone | `[mute, value, percent]`. The H9 II reports mute but does not accept a written mute (openinzone issue #19). | H9 II |
-| `0x41` | NC and ambient | `[mode 0 off / 1 NC / 2 ambient, level 1-20, 0xFF, voice focus]` | H9 II (zoneout) |
-| `0x43` | NC mode at power-on | `[0 off, 1 NC, 2 ambient, 3 last]` | H9 II (zoneout) |
+| `0x41` | NC and ambient | `[mode 0 off / 1 NC / 2 ambient, level 1-20, 0xFF, voice focus]` | H9 II (zoneout), written here ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). Applies ~250 ms after the SET, then an `0xA0` NTFY carries the new value; a GET before it reads the old one ([evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)). |
+| `0x43` | NC mode at power-on | `[0 off, 1 NC, 2 ambient, 3 last]` | H9 II (zoneout), written here ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
 | `0x61` | Bluetooth status | `[enabled, connected]` | H9 II (zoneout) |
-| `0x63` | Bluetooth at power-on | `[0 off, 1 on, 2 last]` | H9 II (zoneout) |
-| `0x81` | auto power off | `[minutes]`, 0 = never | H9 II (zoneout), H9 |
-| `0x83` | voice guide language | `[0 English, 1 Japanese, 2 Chinese]` | H9 II (zoneout) |
-| `0x84` | voice guidance | `[0 off, 1 on]` | H9 II (zoneout) |
+| `0x63` | Bluetooth at power-on | `[0 off, 1 on, 2 last]` | H9 II (zoneout), written here ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
+| `0x81` | auto power off | `[minutes]`, 0 = never | H9 II (zoneout), H9. The H9 II stores `[minutes, minutes]` and accepts 0, 5, 10, 15, 30, 60, 180; after 0 the second byte keeps the last non-zero value. Applies after an `0xA0` NTFY ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt), [evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)). |
+| `0x83` | voice guide language | `[0 English, 1 Japanese, 2 Chinese]` | H9 II (zoneout), written here; an `0xA0` NTFY follows ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
+| `0x84` | voice guidance | `[0 off, 1 on]` | H9 II (zoneout), written here; applies after an `0xA0` NTFY ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt), [evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)) |
 | `0x8F` | mic attached | `[0 attached, 1 detached]` | H9 II (zoneout) |
 
 **No equalizer ID exists in this list.** INZONE Hub's EQ runs on the PC and never reaches the headset (see the EQ section).

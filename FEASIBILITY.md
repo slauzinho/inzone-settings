@@ -24,17 +24,17 @@ Two facts shape the whole table:
 | Firmware version | **yes, raw** | no | n/a | Verified here: `0x03` returned `01 01 00 00 01 01 00 00`. Reading it as two 1.1.0.0 versions is an inference. |
 | 2.4 GHz link status | **yes** | n/a | n/a | Verified here: `0x01` to the transmitter returned `01` |
 | Bluetooth on/off and connected | **yes** | unknown | unknown | Verified here: `0x61` returned `00 03`. No documented write. |
-| Bluetooth at power-on | **yes** | theoretical | yes | Verified here: read `0x63` = `02`. Verified elsewhere: zoneout writes it. |
-| Noise cancelling and ambient mode | **yes** | theoretical | until power-off | Verified here: read `0x41` = `02 14 FF 00`. Verified elsewhere: zoneout writes it. |
-| Ambient level and voice focus | **yes** | theoretical | yes, per help guide | Same as above |
-| NC mode at power-on | **yes** | theoretical | yes | Verified here: read `0x43`. Verified elsewhere: zoneout writes it. |
+| Bluetooth at power-on | **yes** | **yes** | yes | Verified here: read `0x63` = `02`. Wrote off and on, read back, restored ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). |
+| Noise cancelling and ambient mode | **yes** | **yes** | until power-off | Verified here: wrote off, NC and ambient, read back, restored ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). The change applies about 250 ms after the SET and is announced by an `0xA0` event ([evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)). |
+| Ambient level and voice focus | **yes** | **yes** | yes, per help guide | Verified here: wrote level 10 and voice focus on, read back, restored ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
+| NC mode at power-on | **yes** | **yes** | yes | Verified here: wrote all four values, read back, restored ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
 | Microphone mute status | **yes** | **no** | n/a | Verified here: read `0x24`. Verified elsewhere: the H9 II ignores a written mute (openinzone #19). |
 | Microphone gain | no | no | n/a | Verified elsewhere: INZONE Hub's slider sets the Windows capture volume, not a HID command (openinzone). A browser cannot set OS input volume. |
-| Sidetone | **yes** | **yes** | unknown | Verified here: wrote 0, read back 0, restored 4 |
-| Game/chat balance | **yes** | theoretical | unknown | Verified here: read `0x22` = 20. Verified elsewhere: zoneout and openinzone write it. |
-| Headset volume | **yes** | theoretical | unknown | Verified here: read `0x21` = 20 of 30. Verified elsewhere: zoneout writes it. |
-| Auto power-off | **yes** | theoretical | yes | Verified here: read `0x81` = `05 05`. Verified elsewhere: zoneout writes 1 byte. The H9 II replies with 2, so test a write before you ship one. |
-| Voice guidance and language | **yes** | theoretical | yes | Verified here: read `0x83`, `0x84`. Verified elsewhere: zoneout writes them. |
+| Sidetone | **yes** | **yes** | unknown | Verified here: wrote 0, read back 0, restored 4 (also [evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
+| Game/chat balance | **yes** | **yes** | unknown | Verified here: wrote 50, read back, restored 20 ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)) |
+| Headset volume | **yes** | **yes**, level only | unknown | Verified here: wrote level 10, read back, restored 20 ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). A written mute byte is echoed but never applied ([evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)). |
+| Auto power-off | **yes** | **yes** | yes | Verified here: wrote 0, 10, 15, 30, 60 and 180 minutes, read back, restored 5 ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). The device stores `[minutes, minutes]`; after 0 (never) the second byte keeps the last non-zero value. |
+| Voice guidance and language | **yes** | **yes** | yes | Verified here: wrote Japanese, Chinese and guidance off, read back, restored ([evidence/2026-12-07-sdk-hw-roundtrip.txt](evidence/2026-12-07-sdk-hw-roundtrip.txt)). Both apply after an `0xA0` event ([evidence/2026-12-07-sdk-write-settle-probe.txt](evidence/2026-12-07-sdk-write-settle-probe.txt)). |
 | Live change events | **yes** | n/a | n/a | Verified here: each SET was answered by an NTFY event. Verified elsewhere: zoneout receives NTFY on button and wheel use. |
 | All settings in 3 reads | **yes** | n/a | n/a | Verified here: `0x06`-`0x08` returned every setting in id order |
 
