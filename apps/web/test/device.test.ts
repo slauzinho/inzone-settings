@@ -1,7 +1,7 @@
 import { InzoneClient, settings } from 'inzone-sdk';
 import { SimulatedReceiver } from 'inzone-sdk/testing';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { deviceReducer, initialDevice, shown, startDeviceSession, type DeviceSession } from '../src/device.ts';
+import { NOT_APPLIED, deviceReducer, initialDevice, shown, startDeviceSession, type DeviceSession } from '../src/device.ts';
 
 let receiver: SimulatedReceiver;
 let session: DeviceSession;
@@ -9,7 +9,7 @@ let session: DeviceSession;
 beforeEach(async () => {
   receiver = new SimulatedReceiver();
   session = startDeviceSession(new InzoneClient(receiver));
-  await vi.waitFor(() => expect(session.getState().loaded).toBe(true));
+  await vi.waitFor(() => expect(session.getState().load.status).toBe('done'));
 });
 
 test('connecting reads every setting the headset reports', () => {
@@ -39,6 +39,7 @@ test('the store shows what the device stored, not what was asked for', async () 
   receiver.accept = (_id, param) => Uint8Array.of(Math.min(param[0]!, 50));
   await session.write('balance', 70);
   expect(shown(session.getState(), 'balance')).toBe(50);
+  expect(session.getState().writes.balance).toMatchObject({ status: 'failed', message: NOT_APPLIED });
 });
 
 test('a failed write reverts the control to the confirmed value and keeps the reason', async () => {
@@ -71,4 +72,11 @@ test('an older write that settles late does not clear a newer pending write', ()
   state = deviceReducer(state, { type: 'write-confirmed', seq: 2, change: { key: 'sidetone', value: 6 } });
   expect(state.writes.sidetone).toBeUndefined();
   expect(shown(state, 'sidetone')).toBe(6);
+});
+
+test('a reply that cannot be decoded ends the read with the reason instead of loading forever', async () => {
+  const broken = new SimulatedReceiver();
+  broken.state.set(settings.voiceLanguage.id, Uint8Array.of(7));
+  const failing = startDeviceSession(new InzoneClient(broken));
+  await vi.waitFor(() => expect(failing.getState().load.status).toBe('failed'));
 });

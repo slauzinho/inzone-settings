@@ -7,10 +7,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run check:dist",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:dist": "! grep -rlE 'Simulated receiver|ignores writes|96 c3 12 01 10 10 00 01 8d|simulatedHid' dist"
   },
   "dependencies": {
     "inzone-sdk": "*",

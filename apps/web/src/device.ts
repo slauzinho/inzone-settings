@@ -12,8 +12,10 @@ export type Write<K extends WritableKey> =
   | { status: 'writing'; seq: number; requested: SettingValue<K> }
   | { status: 'failed'; seq: number; message: string };
 
+export type Load = { status: 'reading' } | { status: 'done' } | { status: 'failed'; message: string };
+
 export interface DeviceState {
-  loaded: boolean;
+  load: Load;
   values: SettingValues;
   writes: { [K in WritableKey]?: Write<K> };
 }
@@ -22,12 +24,15 @@ type WriteRequest = { [K in WritableKey]: { key: K; value: SettingValue<K> } }[W
 
 export type DeviceEvent =
   | { type: 'loaded'; values: SettingValues }
+  | { type: 'load-failed'; message: string }
   | { type: 'changed'; change: SettingEvent }
   | { type: 'write-started'; seq: number; request: WriteRequest }
   | { type: 'write-confirmed'; seq: number; change: SettingEvent }
   | { type: 'write-failed'; seq: number; key: WritableKey; message: string };
 
-export const initialDevice: DeviceState = { loaded: false, values: {}, writes: {} };
+export const initialDevice: DeviceState = { load: { status: 'reading' }, values: {}, writes: {} };
+
+export const NOT_APPLIED = 'The headset kept a different value.';
 
 function withValue(state: DeviceState, { key, value }: SettingEvent): DeviceState {
   return { ...state, values: { ...state.values, [key]: value } };
@@ -40,7 +45,9 @@ function withWrite<K extends WritableKey>(state: DeviceState, key: K, write: Wri
 export function deviceReducer(state: DeviceState, event: DeviceEvent): DeviceState {
   switch (event.type) {
     case 'loaded':
-      return { ...state, loaded: true, values: { ...state.values, ...event.values } };
+      return { ...state, load: { status: 'done' }, values: { ...state.values, ...event.values } };
+    case 'load-failed':
+      return { ...state, load: { status: 'failed', message: event.message } };
     case 'changed':
       return withValue(state, event.change);
     case 'write-started': {
@@ -50,7 +57,10 @@ export function deviceReducer(state: DeviceState, event: DeviceEvent): DeviceSta
     case 'write-confirmed': {
       const next = withValue(state, event.change);
       const key = event.change.key as WritableKey;
-      return state.writes[key]?.seq === event.seq ? withWrite(next, key, undefined) : next;
+      const write = state.writes[key];
+      if (write?.seq !== event.seq) return next;
+      const kept = write.status === 'writing' && JSON.stringify(write.requested) !== JSON.stringify(event.change.value);
+      return withWrite(next, key, kept ? { status: 'failed', seq: event.seq, message: NOT_APPLIED } : undefined);
     }
     case 'write-failed':
       if (state.writes[event.key]?.seq !== event.seq) return state;
@@ -78,9 +88,13 @@ export function startDeviceSession(client: InzoneClient): DeviceSession {
   let seq = 0;
 
   const refresh = async () => {
-    store.dispatch({ type: 'loaded', values: await client.readAll() });
+    try {
+      store.dispatch({ type: 'loaded', values: await client.readAll() });
+    } catch (error) {
+      store.dispatch({ type: 'load-failed', message: messageOf(error) });
+    }
   };
-  refresh().catch(() => undefined);
+  void refresh();
 
   return {
     getState: store.getState,
