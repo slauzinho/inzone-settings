@@ -1,0 +1,8 @@
+# Web app on real hardware, Chrome on macOS, http://127.0.0.1:5180 (Vite dev), commit 5fe0f6f
+# Performed by the owner; result reported as "All 6 worked".
+1. Opened the app in the owner's Chrome.
+2. Connect -> picked INZONE H9 II (PID 0x0FA8): settings shown and matched the headset.
+3. Sidetone dragged to a new value and released, then put back: write applied.
+4. NC/AMB button pressed on the headset: Noise control mode on the page changed without a click (0xA0 event path).
+5. Receiver switch to OTHER: page showed "The receiver switch is on OTHER".
+6. Receiver switch back to PC: page reconnected.
