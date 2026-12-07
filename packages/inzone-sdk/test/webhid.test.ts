@@ -69,3 +69,16 @@ test('a PC-mode interface without the 0xFF04 collection is reported as the wrong
   const device = fakeDevice([collection(0xff13, [0x07], [0x06])]);
   await expect(open(device)).rejects.toThrow(ReceiverUnavailableError);
 });
+
+test('an output report 0x02 declared by a non-0xFF04 child of the 0xFF04 collection is refused', async () => {
+  const parent = { ...collection(0xff04, [0x02], []), children: [collection(0xff13, [], [0x02])] };
+  const device = fakeDevice([parent]);
+  await expect(open(device)).rejects.toThrow(DescriptorMismatchError);
+  expect(device.open).not.toHaveBeenCalled();
+});
+
+test('two 0xFF04 collections that both declare output report 0x02 are refused', async () => {
+  const device = fakeDevice([collection(0xff04, [0x02], [0x02]), collection(0xff04, [0x02], [0x02])]);
+  await expect(open(device)).rejects.toThrow(DescriptorMismatchError);
+  expect(device.open).not.toHaveBeenCalled();
+});

@@ -117,3 +117,20 @@ test('a write that the headset applies after set() gave up clears its error when
   await vi.waitFor(() => expect(writing.getState().values.voiceGuidance).toBe(false));
   expect(writing.getState().writes.voiceGuidance).toBeUndefined();
 });
+
+test('a headset change that arrives before a setting is read loses to that later read', async () => {
+  const slow = new SimulatedReceiver({ replyDelayMs: 5 });
+  slow.state.set(settings.balance.id, Uint8Array.of(60));
+  const send = slow.send.bind(slow);
+  let sent = false;
+  slow.send = async (body) => {
+    await send(body);
+    if (!sent) {
+      sent = true;
+      slow.emit({ id: settings.balance.id, type: 0xa0, txn: 1, param: Uint8Array.of(80) });
+    }
+  };
+  const loading = sessionWith(slow);
+  await vi.waitFor(() => expect(loading.getState().load.status).toBe('done'));
+  expect(loading.getState().values.balance).toBe(60);
+});

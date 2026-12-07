@@ -90,3 +90,11 @@ test('a non-Sony device is ignored', () => {
   const state = connectionReducer({ status: 'idle' }, { type: 'found', devices: [{ vendorId: 1, productId: 2, collections: [controlCollection] }] });
   expect(state).toEqual({ status: 'idle' });
 });
+
+test('startup finding no receiver while the chooser is open does not report a chooser error', () => {
+  let state: Connection = { status: 'requesting' };
+  state = connectionReducer(state, { type: 'found', devices: [] });
+  expect(state).toEqual({ status: 'requesting' });
+  state = connectionReducer(state, { type: 'request-cancelled' });
+  expect(state).toEqual({ status: 'idle' });
+});

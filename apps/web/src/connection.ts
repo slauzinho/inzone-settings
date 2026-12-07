@@ -17,6 +17,7 @@ export type ConnectionEvent<D extends Receiver = Receiver> =
   | { type: 'request-cancelled' }
   | { type: 'request-failed'; message: string }
   | { type: 'found'; devices: readonly D[] }
+  | { type: 'chosen'; devices: readonly D[] }
   | { type: 'opened'; device: D; session: DeviceSession }
   | { type: 'open-failed'; device: D; message: string }
   | { type: 'disconnected'; device: D };
@@ -34,13 +35,16 @@ export function connectionReducer<D extends Receiver>(state: Connection<D>, even
       return state.status === 'requesting' ? { status: 'idle' } : state;
     case 'request-failed':
       return state.status === 'requesting' ? { status: 'error', message: event.message } : state;
-    case 'found': {
+    case 'found':
+    case 'chosen': {
       if (busy) return state;
       const control = event.devices.find((d) => classifyReceiver(d) === 'pc' && hasControlCollection(d));
       if (control) return { status: 'connecting', device: control };
       const other = event.devices.find((d) => classifyReceiver(d) === 'other');
       if (other) return { status: 'wrong-mode', device: other };
-      return state.status === 'requesting' ? { status: 'error', message: NO_SETTINGS_INTERFACE } : state;
+      return event.type === 'chosen' && state.status === 'requesting'
+        ? { status: 'error', message: NO_SETTINGS_INTERFACE }
+        : state;
     }
     case 'opened':
       return state.status === 'connecting' && state.device === event.device
@@ -100,7 +104,7 @@ export function startConnection<D extends Receiver>(port: HidPort<D> | undefined
       dispatch({ type: 'request' });
       try {
         const devices = await port.requestDevice();
-        dispatch(devices.length ? { type: 'found', devices } : { type: 'request-cancelled' });
+        dispatch(devices.length ? { type: 'chosen', devices } : { type: 'request-cancelled' });
       } catch (error) {
         dispatch({ type: 'request-failed', message: messageOf(error) });
       }

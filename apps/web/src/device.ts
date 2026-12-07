@@ -1,10 +1,12 @@
-import type {
-  InzoneClient,
-  SettingEvent,
-  SettingKey,
-  SettingValue,
-  SettingValues,
-  WritableKey,
+import {
+  TimeoutError,
+  settingKeys,
+  type InzoneClient,
+  type SettingEvent,
+  type SettingKey,
+  type SettingValue,
+  type SettingValues,
+  type WritableKey,
 } from 'inzone-sdk';
 import { createStore, type Store } from './store.ts';
 
@@ -27,7 +29,7 @@ type WriteRequest = { [K in WritableKey]: { key: K; value: SettingValue<K> } }[W
 
 export type DeviceEvent =
   | { type: 'load-started' }
-  | { type: 'loaded'; values: SettingValues }
+  | { type: 'loaded' }
   | { type: 'load-failed'; message: string }
   | { type: 'changed'; change: SettingEvent }
   | { type: 'write-started'; seq: number; request: WriteRequest }
@@ -69,9 +71,9 @@ export function deviceReducer(state: DeviceState, event: DeviceEvent): DeviceSta
     case 'load-started':
       return { ...state, load: { status: 'reading', changed: [] } };
     case 'loaded': {
-      const changed = state.load.status === 'reading' ? state.load.changed : [];
-      const newer = Object.fromEntries(changed.map((key) => [key, state.values[key]])) as SettingValues;
-      return withoutConfirmedFailures({ ...state, load: { status: 'done' }, values: { ...event.values, ...newer } });
+      const answered = state.load.status === 'reading' ? state.load.changed : [];
+      const values = Object.fromEntries(answered.map((key) => [key, state.values[key]])) as SettingValues;
+      return withoutConfirmedFailures({ ...state, load: { status: 'done' }, values });
     }
     case 'load-failed':
       return { ...state, load: { status: 'failed', message: event.message } };
@@ -121,7 +123,14 @@ export function startDeviceSession(client: InzoneClient): DeviceSession {
   const refresh = async () => {
     store.dispatch({ type: 'load-started' });
     try {
-      store.dispatch({ type: 'loaded', values: await client.readAll() });
+      for (const key of settingKeys) {
+        const value = await client.get(key).catch((error: unknown) => {
+          if (error instanceof TimeoutError) return undefined;
+          throw error;
+        });
+        if (value !== undefined) store.dispatch({ type: 'changed', change: { key, value } as SettingEvent });
+      }
+      store.dispatch({ type: 'loaded' });
     } catch (error) {
       store.dispatch({ type: 'load-failed', message: messageOf(error) });
     }
