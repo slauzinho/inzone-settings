@@ -134,3 +134,12 @@ test('a headset change that arrives before a setting is read loses to that later
   await vi.waitFor(() => expect(loading.getState().load.status).toBe('done'));
   expect(loading.getState().values.balance).toBe(60);
 });
+
+test('the first load keeps the reading placeholder until every setting is read, and a refresh does not', () => {
+  let state = deviceReducer(initialDevice, { type: 'load-started' });
+  state = deviceReducer(state, { type: 'changed', change: { key: 'link', value: { up: true } } });
+  expect(state.load).toMatchObject({ status: 'reading', first: true });
+  state = deviceReducer(state, { type: 'loaded' });
+  state = deviceReducer(state, { type: 'load-started' });
+  expect(state.load).toMatchObject({ status: 'reading', first: false });
+});

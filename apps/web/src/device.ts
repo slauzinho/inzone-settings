@@ -15,7 +15,7 @@ export type Write<K extends WritableKey> =
   | { status: 'failed'; seq: number; requested: SettingValue<K>; message: string };
 
 export type Load =
-  | { status: 'reading'; changed: readonly SettingKey[] }
+  | { status: 'reading'; first: boolean; changed: readonly SettingKey[] }
   | { status: 'done' }
   | { status: 'failed'; message: string };
 
@@ -36,7 +36,7 @@ export type DeviceEvent =
   | { type: 'write-confirmed'; seq: number; change: SettingEvent }
   | { type: 'write-failed'; seq: number; key: WritableKey; message: string };
 
-export const initialDevice: DeviceState = { load: { status: 'reading', changed: [] }, values: {}, writes: {} };
+export const initialDevice: DeviceState = { load: { status: 'reading', first: true, changed: [] }, values: {}, writes: {} };
 
 export const NOT_APPLIED = 'The headset kept a different value.';
 
@@ -57,7 +57,7 @@ function withValue(state: DeviceState, { key, value }: SettingEvent): DeviceStat
   const changed = load.status === 'reading' && !load.changed.includes(key) ? [...load.changed, key] : undefined;
   return withoutConfirmedFailures({
     ...state,
-    load: changed ? { status: 'reading', changed } : load,
+    load: load.status === 'reading' && changed ? { ...load, changed } : load,
     values: { ...state.values, [key]: value },
   });
 }
@@ -68,8 +68,10 @@ function withWrite<K extends WritableKey>(state: DeviceState, key: K, write: Wri
 
 export function deviceReducer(state: DeviceState, event: DeviceEvent): DeviceState {
   switch (event.type) {
-    case 'load-started':
-      return { ...state, load: { status: 'reading', changed: [] } };
+    case 'load-started': {
+      const first = state.load.status === 'done' ? false : state.load.status === 'reading' ? state.load.first : Object.keys(state.values).length === 0;
+      return { ...state, load: { status: 'reading', first, changed: [] } };
+    }
     case 'loaded': {
       const answered = state.load.status === 'reading' ? state.load.changed : [];
       const values = Object.fromEntries(answered.map((key) => [key, state.values[key]])) as SettingValues;

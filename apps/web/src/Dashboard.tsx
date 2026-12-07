@@ -35,7 +35,7 @@ export function Dashboard({ session }: { session: DeviceSession }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const { values, load } = state;
   const reading = load.status === 'reading';
-  const firstRead = reading && Object.keys(values).length === 0;
+  const firstRead = load.status === 'reading' && load.first;
   return (
     <div className="dashboard">
       <header className="masthead">
