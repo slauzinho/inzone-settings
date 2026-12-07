@@ -6,6 +6,8 @@ Reference for the USB receiver of the Sony INZONE H9 II. Each fact carries a lab
 - **SRC**: read in another project's source code or Sony's documentation. The source is named.
 - **INF**: inferred from the above. Not observed.
 
+The headset serial in every capture is replaced with `3333333`. Its digits have the same sum as the real serial's, so every packet checksum stays valid. A Bluetooth address and a macOS registry ID are masked as `XX` and `<redacted>`.
+
 ## Device identifiers
 
 The receiver has a physical switch with two positions, PC and OTHER. The position changes the USB product ID and the interfaces.
