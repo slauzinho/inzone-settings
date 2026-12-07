@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check:dist": "! grep -rlE 'Simulated receiver|ignores writes|96 c3 12 01 10 10 00 01 8d|simulatedHid' dist"
+    "check:dist": "node scripts/check-dist.mjs dist"
   },
   "dependencies": {
     "inzone-sdk": "*",
