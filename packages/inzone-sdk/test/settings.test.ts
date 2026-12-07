@@ -4,6 +4,7 @@ import {
   DecodeError,
   InvalidValueError,
   PacketType,
+  UnsupportedError,
   decodePacket,
   decodeSetting,
   encodeCommand,
@@ -57,7 +58,7 @@ describe('encode changes only the bytes it owns', () => {
   });
 
   test.each([
-    ['volume', { muted: true, level: 7 }, '00 14 ab', '01 07 ab'],
+    ['volume', { muted: false, level: 7 }, '00 14 ab', '00 07 ab'],
     ['noiseControl', { mode: 'nc', ambientLevel: 3, voiceFocus: true }, '02 14 ab 00', '01 03 ab 01'],
     ['autoPowerOffMinutes', 30, '05 ab', '1e ab'],
     ['balance', 60, '14', '3c'],
@@ -80,6 +81,10 @@ describe('invalid input is rejected with typed errors', () => {
     ['voiceLanguage', 'de', '00'],
   ] as const)('%s %j', (key, value, current) => {
     expect(() => encodeSetting(key, value as never, bytes(current))).toThrow(InvalidValueError);
+  });
+
+  test('changing headphone mute is UnsupportedError', () => {
+    expect(() => encodeSetting('volume', { muted: true, level: 20 }, bytes('00 14 ff'))).toThrow(UnsupportedError);
   });
 
   test('a short or unknown reply is a DecodeError', () => {

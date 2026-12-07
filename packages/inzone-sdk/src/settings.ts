@@ -1,5 +1,5 @@
 import { Address } from './packet.ts';
-import { DecodeError, InvalidValueError } from './errors.ts';
+import { DecodeError, InvalidValueError, UnsupportedError } from './errors.ts';
 
 export interface ReadOnlySetting<V> {
   readonly id: number;
@@ -9,6 +9,7 @@ export interface ReadOnlySetting<V> {
 }
 
 export interface WritableSetting<V> extends ReadOnlySetting<V> {
+  readonly appliesAsync: boolean;
   encode(value: V, current: Uint8Array): Uint8Array;
 }
 
@@ -36,8 +37,10 @@ function readOnly<V>(def: Def<V> & { reason?: string }): ReadOnlySetting<V> {
   return def.reason === undefined ? sized(def) : { ...sized(def), readOnlyReason: def.reason };
 }
 
-function writable<V>(def: Def<V> & { encode(value: V, current: Uint8Array): Uint8Array }): WritableSetting<V> {
-  return { ...sized(def), encode: def.encode };
+function writable<V>(
+  def: Def<V> & { appliesAsync?: true; encode(value: V, current: Uint8Array): Uint8Array },
+): WritableSetting<V> {
+  return { ...sized(def), appliesAsync: def.appliesAsync ?? false, encode: def.encode };
 }
 
 function patch(current: Uint8Array, fields: Record<number, number>): Uint8Array {
@@ -81,6 +84,9 @@ export const MODEL_NAMES = [
   'INZONE H6 Air',
 ] as const;
 
+export const HEADPHONE_MUTE_READ_ONLY =
+  'The H9 II echoes a written headphone mute but never applies it (evidence/2026-12-07-sdk-write-settle-probe.txt).';
+
 export const AUTO_POWER_OFF_MINUTES = [0, 5, 10, 15, 30, 60, 180] as const;
 
 const noiseMode = choice(['off', 'nc', 'ambient']);
@@ -116,7 +122,10 @@ export const settings = {
     id: 0x21,
     size: 3,
     decode: (p) => ({ muted: p[0] === 1, level: p[1] }),
-    encode: (v, cur) => patch(cur, { 0: flag(v.muted), 1: range(v.level, 0, 30) }),
+    encode: (v, cur) => {
+      if (v.muted !== (cur[0] === 1)) throw new UnsupportedError(HEADPHONE_MUTE_READ_ONLY);
+      return patch(cur, { 1: range(v.level, 0, 30) });
+    },
   }),
   balance: writable({
     id: 0x22,
@@ -139,6 +148,7 @@ export const settings = {
   noiseControl: writable({
     id: 0x41,
     size: 4,
+    appliesAsync: true,
     decode: (p) => ({ mode: noiseMode.decode(p[0]), ambientLevel: p[1], voiceFocus: p[3] === 1 }),
     encode: (v, cur) =>
       patch(cur, { 0: noiseMode.encode(v.mode), 1: range(v.ambientLevel, 1, 20), 3: flag(v.voiceFocus) }),
@@ -163,6 +173,7 @@ export const settings = {
   autoPowerOffMinutes: writable({
     id: 0x81,
     size: 1,
+    appliesAsync: true,
     decode: (p) => p[0],
     encode: (v, cur) => {
       if (!(AUTO_POWER_OFF_MINUTES as readonly number[]).includes(v)) {
@@ -174,12 +185,14 @@ export const settings = {
   voiceLanguage: writable({
     id: 0x83,
     size: 1,
+    appliesAsync: true,
     decode: (p) => language.decode(p[0]),
     encode: (v, cur) => patch(cur, { 0: language.encode(v) }),
   }),
   voiceGuidance: writable({
     id: 0x84,
     size: 1,
+    appliesAsync: true,
     decode: (p) => p[0] === 1,
     encode: (v, cur) => patch(cur, { 0: flag(v) }),
   }),

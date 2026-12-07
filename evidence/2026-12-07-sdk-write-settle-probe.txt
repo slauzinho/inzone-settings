@@ -1,0 +1,458 @@
+# SET replies are echoes; some writes apply ~250 ms later
+# H9 II on receiver PID 0x0FA8 (PC mode), 2026-12-07, node-hid, SDK at commit 137778b.
+
+## Run 1: scripts/hw-roundtrip.ts with set() resolving on the 0x20 NTFY and reading back ~20 ms later
+## The NTFY echoes the request bytes. noiseControl, autoPowerOffMinutes and voiceGuidance read back stale;
+## volume mute never applies.
+
+hw-roundtrip 2026-12-07T17:42:01.178Z receiver PID 0x0FA8 (PC mode)
++0.03s TX 01 00 fc 08 96 c3 41 02 01 01 00 9e
++0.05s RX 04 ff 29 00 96 c3 14 02 10 01 00 05 01 ff ff ff 00 33 33 33 33 33 33 33 00 33 33 33 33 33 33 33 00 00 00 00 00 00 00 00 00 01 ff 4d
++0.06s model {"modelId":5,"name":"INZONE H9 II","serial":"3333333"}
++0.06s TX 01 00 fc 08 96 c3 41 03 01 02 00 a0
++0.08s RX 04 ff 11 00 96 c3 14 03 10 02 00 01 01 00 00 01 01 00 00 86
++0.08s firmware {"raw":[1,1,0,0,1,1,0,0],"inferredVersions":["1.1.0.0","1.1.0.0"]}
++0.08s TX 01 00 fc 08 96 c3 41 21 01 03 00 bf
++0.11s RX 04 ff 0c 00 96 c3 14 21 10 03 00 00 14 ff b4
++0.11s volume original {"muted":false,"level":20}
++0.11s volume set {"muted":false,"level":10}
++0.11s TX 01 00 fc 08 96 c3 41 21 01 04 00 c0
++0.13s RX 04 ff 0c 00 96 c3 14 21 10 04 00 00 14 ff b5
++0.13s TX 01 00 fc 0b 96 c3 41 21 02 05 00 00 0a ff cb
++0.16s RX 04 ff 0c 00 96 c3 14 21 20 05 00 00 0a ff bc
++0.16s TX 01 00 fc 08 96 c3 41 21 01 06 00 c2
++0.20s RX 04 ff 0c 00 96 c3 14 21 10 06 00 00 0a ff ad
++0.20s volume ntfy {"muted":false,"level":10} readback {"muted":false,"level":10} OK
++0.20s volume set {"muted":true,"level":20}
++0.20s TX 01 00 fc 08 96 c3 41 21 01 07 00 c3
++0.23s RX 04 ff 0c 00 96 c3 14 21 10 07 00 00 0a ff ae
++0.23s TX 01 00 fc 0b 96 c3 41 21 02 08 00 01 14 ff d9
++0.26s RX 04 ff 0c 00 96 c3 14 21 20 08 00 01 14 ff ca
++0.26s TX 01 00 fc 08 96 c3 41 21 01 09 00 c5
++0.28s RX 04 ff 0c 00 96 c3 14 21 10 09 00 00 14 ff ba
++0.28s volume ntfy {"muted":true,"level":20} readback {"muted":false,"level":20} FAIL
++0.28s volume restore {"muted":false,"level":20}
++0.28s TX 01 00 fc 08 96 c3 41 21 01 0a 00 c6
++0.32s RX 04 ff 0c 00 96 c3 14 21 10 0a 00 00 14 ff bb
++0.32s TX 01 00 fc 0b 96 c3 41 21 02 0b 00 00 14 ff db
++0.35s RX 04 ff 0c 00 96 c3 14 21 20 0b 00 00 14 ff cc
++0.35s TX 01 00 fc 08 96 c3 41 21 01 0c 00 c8
++0.38s RX 04 ff 0c 00 96 c3 14 21 10 0c 00 00 14 ff bd
++0.38s volume restored {"muted":false,"level":20} OK
++0.38s TX 01 00 fc 08 96 c3 41 22 01 0d 00 ca
++0.40s RX 04 ff 0a 00 96 c3 14 22 10 0d 00 14 c0
++0.41s balance original 20
++0.41s balance set 50
++0.41s TX 01 00 fc 08 96 c3 41 22 01 0e 00 cb
++0.44s RX 04 ff 0a 00 96 c3 14 22 10 0e 00 14 c1
++0.44s TX 01 00 fc 09 96 c3 41 22 02 0f 00 32 ff
++0.49s RX 04 ff 0a 00 96 c3 14 22 20 0f 00 32 f0
++0.49s TX 01 00 fc 08 96 c3 41 22 01 10 00 cd
++0.52s RX 04 ff 0a 00 96 c3 14 22 10 10 00 32 e1
++0.52s balance ntfy 50 readback 50 OK
++0.52s balance restore 20
++0.52s TX 01 00 fc 08 96 c3 41 22 01 11 00 ce
++0.55s RX 04 ff 0a 00 96 c3 14 22 10 11 00 32 e2
++0.55s TX 01 00 fc 09 96 c3 41 22 02 12 00 14 e4
++0.58s RX 04 ff 0a 00 96 c3 14 22 20 12 00 14 d5
++0.58s TX 01 00 fc 08 96 c3 41 22 01 13 00 d0
++0.61s RX 04 ff 0a 00 96 c3 14 22 10 13 00 14 c6
++0.61s balance restored 20 OK
++0.61s TX 01 00 fc 08 96 c3 41 23 01 14 00 d2
++0.63s RX 04 ff 0b 00 96 c3 14 23 10 14 00 04 ff b7
++0.63s sidetone original 4
++0.63s sidetone set 0
++0.63s TX 01 00 fc 08 96 c3 41 23 01 15 00 d3
++0.67s RX 04 ff 0b 00 96 c3 14 23 10 15 00 04 ff b8
++0.67s TX 01 00 fc 0a 96 c3 41 23 02 16 00 00 ff d4
++0.69s RX 04 ff 0b 00 96 c3 14 23 20 16 00 00 ff c5
++0.69s TX 01 00 fc 08 96 c3 41 23 01 17 00 d5
++0.72s RX 04 ff 0b 00 96 c3 14 23 10 17 00 00 ff b6
++0.72s sidetone ntfy 0 readback 0 OK
++0.72s sidetone restore 4
++0.72s TX 01 00 fc 08 96 c3 41 23 01 18 00 d6
++0.74s RX 04 ff 0b 00 96 c3 14 23 10 18 00 00 ff b7
++0.74s TX 01 00 fc 0a 96 c3 41 23 02 19 00 04 ff db
++0.78s RX 04 ff 0b 00 96 c3 14 23 20 19 00 04 ff cc
++0.78s TX 01 00 fc 08 96 c3 41 23 01 1a 00 d8
++0.81s RX 04 ff 0b 00 96 c3 14 23 10 1a 00 04 ff bd
++0.81s sidetone restored 4 OK
++0.81s TX 01 00 fc 08 96 c3 41 41 01 1b 00 f7
++0.83s RX 04 ff 0d 00 96 c3 14 41 10 1b 00 02 14 ff 00 ee
++0.83s noiseControl original {"mode":"ambient","ambientLevel":20,"voiceFocus":false}
++0.83s noiseControl set {"mode":"off","ambientLevel":20,"voiceFocus":false}
++0.83s TX 01 00 fc 08 96 c3 41 41 01 1c 00 f8
++0.87s RX 04 ff 0d 00 96 c3 14 41 10 1c 00 02 14 ff 00 ef
++0.87s TX 01 00 fc 0c 96 c3 41 41 02 1d 00 00 14 ff 00 0d
++0.90s RX 04 ff 0d 00 96 c3 14 41 20 1d 00 00 14 ff 00 fe
++0.90s TX 01 00 fc 08 96 c3 41 41 01 1e 00 fa
++0.92s RX 04 ff 0d 00 96 c3 14 41 10 1e 00 02 14 ff 00 f1
++0.92s noiseControl ntfy {"mode":"off","ambientLevel":20,"voiceFocus":false} readback {"mode":"ambient","ambientLevel":20,"voiceFocus":false} FAIL
++0.92s noiseControl set {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++0.92s TX 01 00 fc 08 96 c3 41 41 01 1f 00 fb
++0.95s RX 04 ff 0d 00 96 c3 14 41 10 1f 00 02 14 ff 00 f2
++0.95s TX 01 00 fc 0c 96 c3 41 41 02 20 00 01 14 ff 00 11
++0.98s RX 04 ff 0d 00 96 c3 14 41 20 20 00 01 14 ff 00 02
++0.99s TX 01 00 fc 08 96 c3 41 41 01 21 00 fd
++1.02s RX 04 ff 0d 00 96 c3 14 41 10 21 00 02 14 ff 00 f4
++1.02s noiseControl ntfy {"mode":"nc","ambientLevel":20,"voiceFocus":false} readback {"mode":"ambient","ambientLevel":20,"voiceFocus":false} FAIL
++1.02s noiseControl set {"mode":"ambient","ambientLevel":10,"voiceFocus":false}
++1.02s TX 01 00 fc 08 96 c3 41 41 01 22 00 fe
++1.05s RX 04 ff 0d 00 96 c3 14 41 10 22 00 02 14 ff 00 f5
++1.05s TX 01 00 fc 0c 96 c3 41 41 02 23 00 02 0a ff 00 0b
++1.07s RX 04 ff 0d 00 96 c3 14 41 20 23 00 02 0a ff 00 fc
++1.07s TX 01 00 fc 08 96 c3 41 41 01 24 00 00
++1.10s RX 04 ff 0d 00 96 c3 14 41 10 24 00 02 14 ff 00 f7
++1.10s noiseControl ntfy {"mode":"ambient","ambientLevel":10,"voiceFocus":false} readback {"mode":"ambient","ambientLevel":20,"voiceFocus":false} FAIL
++1.10s noiseControl set {"mode":"ambient","ambientLevel":20,"voiceFocus":true}
++1.10s TX 01 00 fc 08 96 c3 41 41 01 25 00 01
++1.12s RX 04 ff 0d 00 96 c3 14 41 10 25 00 02 14 ff 00 f8
++1.12s TX 01 00 fc 0c 96 c3 41 41 02 26 00 02 14 ff 01 19
++1.14s RX 04 ff 0d 00 96 c3 14 41 20 26 00 02 14 ff 01 0a
++1.14s TX 01 00 fc 08 96 c3 41 41 01 27 00 03
++1.17s RX 04 ff 0d 00 96 c3 14 41 10 27 00 02 14 ff 00 fa
++1.17s noiseControl ntfy {"mode":"ambient","ambientLevel":20,"voiceFocus":true} readback {"mode":"ambient","ambientLevel":20,"voiceFocus":false} FAIL
++1.17s noiseControl restore {"mode":"ambient","ambientLevel":20,"voiceFocus":false}
++1.17s TX 01 00 fc 08 96 c3 41 41 01 28 00 04
++1.19s RX 04 ff 0d 00 96 c3 14 41 10 28 00 02 14 ff 00 fb
++1.19s TX 01 00 fc 0c 96 c3 41 41 02 29 00 02 14 ff 00 1b
++1.22s RX 04 ff 0d 00 96 c3 14 41 20 29 00 02 14 ff 00 0c
++1.22s TX 01 00 fc 08 96 c3 41 41 01 2a 00 06
++1.24s RX 04 ff 0d 00 96 c3 14 41 10 2a 00 02 14 ff 00 fd
++1.24s noiseControl restored {"mode":"ambient","ambientLevel":20,"voiceFocus":false} OK
++1.24s TX 01 00 fc 08 96 c3 41 43 01 2b 00 09
++1.26s RX 04 ff 0a 00 96 c3 14 43 10 2b 00 00 eb
++1.26s ncAtPowerOn original "off"
++1.26s ncAtPowerOn set "nc"
++1.26s TX 01 00 fc 08 96 c3 41 43 01 2c 00 0a
++1.29s RX 04 ff 0a 00 96 c3 14 43 10 2c 00 00 ec
++1.29s TX 01 00 fc 09 96 c3 41 43 02 2d 00 01 0d
++1.32s RX 04 ff 0a 00 96 c3 14 43 20 2d 00 01 fe
++1.32s TX 01 00 fc 08 96 c3 41 43 01 2e 00 0c
++1.34s RX 04 ff 0a 00 96 c3 14 43 10 2e 00 01 ef
++1.34s ncAtPowerOn ntfy "nc" readback "nc" OK
++1.34s ncAtPowerOn set "ambient"
++1.34s TX 01 00 fc 08 96 c3 41 43 01 2f 00 0d
++1.37s RX 04 ff 0a 00 96 c3 14 43 10 2f 00 01 f0
++1.37s TX 01 00 fc 09 96 c3 41 43 02 30 00 02 11
++1.40s RX 04 ff 0a 00 96 c3 14 43 20 30 00 02 02
++1.40s TX 01 00 fc 08 96 c3 41 43 01 31 00 0f
++1.43s RX 04 ff 0a 00 96 c3 14 43 10 31 00 02 f3
++1.43s ncAtPowerOn ntfy "ambient" readback "ambient" OK
++1.43s ncAtPowerOn set "last"
++1.43s TX 01 00 fc 08 96 c3 41 43 01 32 00 10
++1.46s RX 04 ff 0a 00 96 c3 14 43 10 32 00 02 f4
++1.46s TX 01 00 fc 09 96 c3 41 43 02 33 00 03 15
++1.49s RX 04 ff 0a 00 96 c3 14 43 20 33 00 03 06
++1.49s TX 01 00 fc 08 96 c3 41 43 01 34 00 12
++1.52s RX 04 ff 0a 00 96 c3 14 43 10 34 00 03 f7
++1.52s ncAtPowerOn ntfy "last" readback "last" OK
++1.52s ncAtPowerOn restore "off"
++1.52s TX 01 00 fc 08 96 c3 41 43 01 35 00 13
++1.55s RX 04 ff 0a 00 96 c3 14 43 10 35 00 03 f8
++1.55s TX 01 00 fc 09 96 c3 41 43 02 36 00 00 15
++1.57s RX 04 ff 0a 00 96 c3 14 43 20 36 00 00 06
++1.57s TX 01 00 fc 08 96 c3 41 43 01 37 00 15
++1.61s RX 04 ff 0a 00 96 c3 14 43 10 37 00 00 f7
++1.61s ncAtPowerOn restored "off" OK
++1.61s TX 01 00 fc 08 96 c3 41 63 01 38 00 36
++1.64s RX 04 ff 0a 00 96 c3 14 63 10 38 00 02 1a
++1.64s bluetoothAtPowerOn original "last"
++1.64s bluetoothAtPowerOn set "off"
++1.64s TX 01 00 fc 08 96 c3 41 63 01 39 00 37
++1.66s RX 04 ff 0a 00 96 c3 14 63 10 39 00 02 1b
++1.67s TX 01 00 fc 09 96 c3 41 63 02 3a 00 00 39
++1.70s RX 04 ff 0a 00 96 c3 14 63 20 3a 00 00 2a
++1.70s TX 01 00 fc 08 96 c3 41 63 01 3b 00 39
++1.73s RX 04 ff 0a 00 96 c3 14 63 10 3b 00 00 1b
++1.73s bluetoothAtPowerOn ntfy "off" readback "off" OK
++1.73s bluetoothAtPowerOn set "on"
++1.73s TX 01 00 fc 08 96 c3 41 63 01 3c 00 3a
++1.75s RX 04 ff 0a 00 96 c3 14 63 10 3c 00 00 1c
++1.75s TX 01 00 fc 09 96 c3 41 63 02 3d 00 01 3d
++1.79s RX 04 ff 0a 00 96 c3 14 63 20 3d 00 01 2e
++1.79s TX 01 00 fc 08 96 c3 41 63 01 3e 00 3c
++1.81s RX 04 ff 0a 00 96 c3 14 63 10 3e 00 01 1f
++1.81s bluetoothAtPowerOn ntfy "on" readback "on" OK
++1.81s bluetoothAtPowerOn restore "last"
++1.81s TX 01 00 fc 08 96 c3 41 63 01 3f 00 3d
++1.85s RX 04 ff 0a 00 96 c3 14 63 10 3f 00 01 20
++1.85s TX 01 00 fc 09 96 c3 41 63 02 40 00 02 41
++1.88s RX 04 ff 0a 00 96 c3 14 63 20 40 00 02 32
++1.88s TX 01 00 fc 08 96 c3 41 63 01 41 00 3f
++1.91s RX 04 ff 0a 00 96 c3 14 63 10 41 00 02 23
++1.91s bluetoothAtPowerOn restored "last" OK
++1.91s TX 01 00 fc 08 96 c3 41 81 01 42 00 5e
++1.93s RX 04 ff 0b 00 96 c3 14 81 10 42 00 05 05 4a
++1.93s autoPowerOffMinutes original 5
++1.93s autoPowerOffMinutes set 0
++1.93s TX 01 00 fc 08 96 c3 41 81 01 43 00 5f
++1.96s RX 04 ff 0b 00 96 c3 14 81 10 43 00 05 05 4b
++1.96s TX 01 00 fc 0a 96 c3 41 81 02 44 00 00 05 66
++1.98s RX 04 ff 0b 00 96 c3 14 81 20 44 00 00 05 57
++1.99s TX 01 00 fc 08 96 c3 41 81 01 45 00 61
++2.01s RX 04 ff 0b 00 96 c3 14 81 10 45 00 05 05 4d
++2.01s autoPowerOffMinutes ntfy 0 readback 5 FAIL
++2.01s autoPowerOffMinutes set 10
++2.01s TX 01 00 fc 08 96 c3 41 81 01 46 00 62
++2.04s RX 04 ff 0b 00 96 c3 14 81 10 46 00 05 05 4e
++2.04s TX 01 00 fc 0a 96 c3 41 81 02 47 00 0a 05 73
++2.07s RX 04 ff 0b 00 96 c3 14 81 20 47 00 0a 05 64
++2.07s TX 01 00 fc 08 96 c3 41 81 01 48 00 64
++2.10s RX 04 ff 0b 00 96 c3 14 81 10 48 00 05 05 50
++2.10s autoPowerOffMinutes ntfy 10 readback 5 FAIL
++2.10s autoPowerOffMinutes set 15
++2.10s TX 01 00 fc 08 96 c3 41 81 01 49 00 65
++2.13s RX 04 ff 0b 00 96 c3 14 81 10 49 00 05 05 51
++2.13s TX 01 00 fc 0a 96 c3 41 81 02 4a 00 0f 05 7b
++2.16s RX 04 ff 0b 00 96 c3 14 81 20 4a 00 0f 05 6c
++2.16s TX 01 00 fc 08 96 c3 41 81 01 4b 00 67
++2.19s RX 04 ff 0b 00 96 c3 14 81 10 4b 00 05 05 53
++2.19s autoPowerOffMinutes ntfy 15 readback 5 FAIL
++2.19s autoPowerOffMinutes set 30
++2.19s TX 01 00 fc 08 96 c3 41 81 01 4c 00 68
++2.21s RX 04 ff 0b 00 96 c3 14 81 10 4c 00 05 05 54
++2.21s TX 01 00 fc 0a 96 c3 41 81 02 4d 00 1e 05 8d
++2.24s RX 04 ff 0b 00 96 c3 14 81 20 4d 00 1e 05 7e
++2.24s TX 01 00 fc 08 96 c3 41 81 01 4e 00 6a
++2.27s RX 04 ff 0b 00 96 c3 14 81 10 4e 00 05 05 56
++2.27s autoPowerOffMinutes ntfy 30 readback 5 FAIL
++2.27s autoPowerOffMinutes set 60
++2.27s TX 01 00 fc 08 96 c3 41 81 01 4f 00 6b
++2.30s RX 04 ff 0b 00 96 c3 14 81 10 4f 00 05 05 57
++2.30s TX 01 00 fc 0a 96 c3 41 81 02 50 00 3c 05 ae
++2.33s RX 04 ff 0b 00 96 c3 14 81 20 50 00 3c 05 9f
++2.33s TX 01 00 fc 08 96 c3 41 81 01 51 00 6d
++2.36s RX 04 ff 0b 00 96 c3 14 81 10 51 00 05 05 59
++2.36s autoPowerOffMinutes ntfy 60 readback 5 FAIL
++2.36s autoPowerOffMinutes set 180
++2.36s TX 01 00 fc 08 96 c3 41 81 01 52 00 6e
++2.38s RX 04 ff 0b 00 96 c3 14 81 10 52 00 05 05 5a
++2.38s TX 01 00 fc 0a 96 c3 41 81 02 53 00 b4 05 29
++2.41s RX 04 ff 0b 00 96 c3 14 81 20 53 00 b4 05 1a
++2.41s TX 01 00 fc 08 96 c3 41 81 01 54 00 70
++2.44s RX 04 ff 0b 00 96 c3 14 81 10 54 00 05 05 5c
++2.44s autoPowerOffMinutes ntfy 180 readback 5 FAIL
++2.44s autoPowerOffMinutes restore 5
++2.44s TX 01 00 fc 08 96 c3 41 81 01 55 00 71
++2.47s RX 04 ff 0b 00 96 c3 14 81 10 55 00 05 05 5d
++2.47s TX 01 00 fc 0a 96 c3 41 81 02 56 00 05 05 7d
++2.49s RX 04 ff 0b 00 96 c3 14 81 20 56 00 05 05 6e
++2.49s TX 01 00 fc 08 96 c3 41 81 01 57 00 73
++2.52s RX 04 ff 0b 00 96 c3 14 81 10 57 00 05 05 5f
++2.52s autoPowerOffMinutes restored 5 OK
++2.52s TX 01 00 fc 08 96 c3 41 83 01 58 00 76
++2.54s RX 04 ff 0a 00 96 c3 14 83 10 58 00 00 58
++2.54s voiceLanguage original "en"
++2.54s voiceLanguage set "ja"
++2.54s TX 01 00 fc 08 96 c3 41 83 01 59 00 77
++2.57s RX 04 ff 0a 00 96 c3 14 83 10 59 00 00 59
++2.57s TX 01 00 fc 09 96 c3 41 83 02 5a 00 01 7a
++2.59s RX 04 ff 0a 00 96 c3 14 83 20 5a 00 01 6b
++2.59s TX 01 00 fc 08 96 c3 41 83 01 5b 00 79
++2.62s RX 04 ff 0a 00 96 c3 14 83 10 5b 00 01 5c
++2.62s voiceLanguage ntfy "ja" readback "ja" OK
++2.62s voiceLanguage set "zh"
++2.62s TX 01 00 fc 08 96 c3 41 83 01 5c 00 7a
++2.65s RX 04 ff 0a 00 96 c3 14 83 10 5c 00 01 5d
++2.65s TX 01 00 fc 09 96 c3 41 83 02 5d 00 02 7e
++2.68s RX 04 ff 0a 00 96 c3 14 83 20 5d 00 02 6f
++2.68s TX 01 00 fc 08 96 c3 41 83 01 5e 00 7c
++2.69s RX 04 ff 0b 00 96 c3 14 81 a0 01 00 05 05 99
++2.71s RX 04 ff 0a 00 96 c3 14 83 10 5e 00 02 60
++2.71s voiceLanguage ntfy "zh" readback "zh" OK
++2.71s voiceLanguage restore "en"
++2.71s TX 01 00 fc 08 96 c3 41 83 01 5f 00 7d
++2.73s RX 04 ff 0a 00 96 c3 14 83 10 5f 00 02 61
++2.73s TX 01 00 fc 09 96 c3 41 83 02 60 00 00 7f
++2.76s RX 04 ff 0a 00 96 c3 14 83 20 60 00 00 70
++2.76s TX 01 00 fc 08 96 c3 41 83 01 61 00 7f
++2.78s RX 04 ff 0a 00 96 c3 14 83 10 61 00 00 61
++2.78s voiceLanguage restored "en" OK
++2.78s TX 01 00 fc 08 96 c3 41 84 01 62 00 81
++2.81s RX 04 ff 0a 00 96 c3 14 84 10 62 00 01 64
++2.81s voiceGuidance original true
++2.81s voiceGuidance set false
++2.81s TX 01 00 fc 08 96 c3 41 84 01 63 00 82
++2.84s RX 04 ff 0a 00 96 c3 14 84 10 63 00 01 65
++2.85s TX 01 00 fc 09 96 c3 41 84 02 64 00 00 84
++2.87s RX 04 ff 0a 00 96 c3 14 84 20 64 00 00 75
++2.87s TX 01 00 fc 08 96 c3 41 84 01 65 00 84
++2.90s RX 04 ff 0a 00 96 c3 14 84 10 65 00 01 67
++2.90s voiceGuidance ntfy false readback true FAIL
++2.91s voiceGuidance restore true
++2.91s TX 01 00 fc 08 96 c3 41 84 01 66 00 85
++2.93s RX 04 ff 0a 00 96 c3 14 84 10 66 00 01 68
++2.93s TX 01 00 fc 09 96 c3 41 84 02 67 00 01 88
++2.96s RX 04 ff 0a 00 96 c3 14 83 a0 01 00 00 91
++2.96s RX 04 ff 0a 00 96 c3 14 84 20 67 00 01 79
++2.96s TX 01 00 fc 08 96 c3 41 84 01 68 00 87
++3.00s RX 04 ff 0a 00 96 c3 14 84 10 68 00 01 6a
++3.00s voiceGuidance restored true OK
+
+ROUND TRIPS
+setting             | original                                                | target                                                  | ntfy                                                    | readback                                                | result
+--------------------|---------------------------------------------------------|---------------------------------------------------------|---------------------------------------------------------|---------------------------------------------------------|-------
+volume              | {"muted":false,"level":20}                              | {"muted":false,"level":10}                              | {"muted":false,"level":10}                              | {"muted":false,"level":10}                              | OK    
+volume              | {"muted":false,"level":20}                              | {"muted":true,"level":20}                               | {"muted":true,"level":20}                               | {"muted":false,"level":20}                              | FAIL  
+balance             | 20                                                      | 50                                                      | 50                                                      | 50                                                      | OK    
+sidetone            | 4                                                       | 0                                                       | 0                                                       | 0                                                       | OK    
+noiseControl        | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | {"mode":"off","ambientLevel":20,"voiceFocus":false}     | {"mode":"off","ambientLevel":20,"voiceFocus":false}     | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | FAIL  
+noiseControl        | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | {"mode":"nc","ambientLevel":20,"voiceFocus":false}      | {"mode":"nc","ambientLevel":20,"voiceFocus":false}      | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | FAIL  
+noiseControl        | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | {"mode":"ambient","ambientLevel":10,"voiceFocus":false} | {"mode":"ambient","ambientLevel":10,"voiceFocus":false} | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | FAIL  
+noiseControl        | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | {"mode":"ambient","ambientLevel":20,"voiceFocus":true}  | {"mode":"ambient","ambientLevel":20,"voiceFocus":true}  | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | FAIL  
+ncAtPowerOn         | "off"                                                   | "nc"                                                    | "nc"                                                    | "nc"                                                    | OK    
+ncAtPowerOn         | "off"                                                   | "ambient"                                               | "ambient"                                               | "ambient"                                               | OK    
+ncAtPowerOn         | "off"                                                   | "last"                                                  | "last"                                                  | "last"                                                  | OK    
+bluetoothAtPowerOn  | "last"                                                  | "off"                                                   | "off"                                                   | "off"                                                   | OK    
+bluetoothAtPowerOn  | "last"                                                  | "on"                                                    | "on"                                                    | "on"                                                    | OK    
+autoPowerOffMinutes | 5                                                       | 0                                                       | 0                                                       | 5                                                       | FAIL  
+autoPowerOffMinutes | 5                                                       | 10                                                      | 10                                                      | 5                                                       | FAIL  
+autoPowerOffMinutes | 5                                                       | 15                                                      | 15                                                      | 5                                                       | FAIL  
+autoPowerOffMinutes | 5                                                       | 30                                                      | 30                                                      | 5                                                       | FAIL  
+autoPowerOffMinutes | 5                                                       | 60                                                      | 60                                                      | 5                                                       | FAIL  
+autoPowerOffMinutes | 5                                                       | 180                                                     | 180                                                     | 5                                                       | FAIL  
+voiceLanguage       | "en"                                                    | "ja"                                                    | "ja"                                                    | "ja"                                                    | OK    
+voiceLanguage       | "en"                                                    | "zh"                                                    | "zh"                                                    | "zh"                                                    | OK    
+voiceGuidance       | true                                                    | false                                                   | false                                                   | true                                                    | FAIL  
+
+RESTORED
+setting             | original                                                | ntfy                                                    | readback                                                | result
+--------------------|---------------------------------------------------------|---------------------------------------------------------|---------------------------------------------------------|-------
+volume              | {"muted":false,"level":20}                              | {"muted":false,"level":20}                              | {"muted":false,"level":20}                              | OK    
+balance             | 20                                                      | 20                                                      | 20                                                      | OK    
+sidetone            | 4                                                       | 4                                                       | 4                                                       | OK    
+noiseControl        | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | {"mode":"ambient","ambientLevel":20,"voiceFocus":false} | OK    
+ncAtPowerOn         | "off"                                                   | "off"                                                   | "off"                                                   | OK    
+bluetoothAtPowerOn  | "last"                                                  | "last"                                                  | "last"                                                  | OK    
+autoPowerOffMinutes | 5                                                       | 5                                                       | 5                                                       | OK    
+voiceLanguage       | "en"                                                    | "en"                                                    | "en"                                                    | OK    
+voiceGuidance       | true                                                    | true                                                    | true                                                    | OK    
+
+22 round trips, 9 restores, 12 failures
+
+## Run 2: poll GET every 400 ms after a write (/tmp probe, SDK client). EVENT lines are NTFYs (0x20 echo, then 0xA0 applied).
+
++0.04s noiseControl original {"mode":"ambient","ambientLevel":20,"voiceFocus":false} -> set {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++0.10s EVENT {"key":"noiseControl","value":{"mode":"nc","ambientLevel":20,"voiceFocus":false}}
++0.10s ntfy {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++0.36s EVENT {"key":"noiseControl","value":{"mode":"nc","ambientLevel":20,"voiceFocus":false}}
++0.53s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++0.96s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++1.39s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++1.82s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++2.25s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++2.68s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++3.10s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++3.53s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++3.96s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++4.39s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++4.82s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++5.25s poll {"mode":"nc","ambientLevel":20,"voiceFocus":false}
++5.30s EVENT {"key":"noiseControl","value":{"mode":"ambient","ambientLevel":20,"voiceFocus":false}}
++5.61s EVENT {"key":"noiseControl","value":{"mode":"ambient","ambientLevel":20,"voiceFocus":false}}
++6.83s noiseControl restored {"mode":"ambient","ambientLevel":20,"voiceFocus":false}
++6.86s voiceGuidance original true -> set false
++6.92s EVENT {"key":"voiceGuidance","value":false}
++6.92s ntfy false
++7.12s EVENT {"key":"voiceGuidance","value":false}
++7.34s poll false
++7.77s poll false
++8.20s poll false
++8.63s poll false
++9.06s poll false
++9.50s poll false
++9.92s poll false
++10.35s poll false
++10.77s poll false
++11.20s poll false
++11.63s poll false
++12.06s poll false
++12.13s EVENT {"key":"voiceGuidance","value":true}
++12.34s EVENT {"key":"voiceGuidance","value":true}
++13.66s voiceGuidance restored true
++13.69s volume original {"muted":false,"level":20} -> set {"muted":true,"level":20}
++13.75s EVENT {"key":"volume","value":{"muted":true,"level":20}}
++13.75s ntfy {"muted":true,"level":20}
++14.18s poll {"muted":false,"level":20}
++14.60s poll {"muted":false,"level":20}
++15.04s poll {"muted":false,"level":20}
++15.47s poll {"muted":false,"level":20}
++15.89s poll {"muted":false,"level":20}
++16.33s poll {"muted":false,"level":20}
++16.76s poll {"muted":false,"level":20}
++17.18s poll {"muted":false,"level":20}
++17.61s poll {"muted":false,"level":20}
++18.04s poll {"muted":false,"level":20}
++18.46s poll {"muted":false,"level":20}
++18.89s poll {"muted":false,"level":20}
++18.94s EVENT {"key":"volume","value":{"muted":false,"level":20}}
++20.46s volume restored {"muted":false,"level":20}
++20.49s autoPowerOffMinutes original 5 -> set 15
++20.55s EVENT {"key":"autoPowerOffMinutes","value":15}
++20.55s ntfy 15
++20.76s EVENT {"key":"autoPowerOffMinutes","value":15}
++20.97s poll 15
++21.40s poll 15
++21.83s poll 15
++22.25s poll 15
++22.69s poll 15
++23.12s poll 15
++23.54s poll 15
++23.97s poll 15
++24.39s poll 15
++24.83s poll 15
++25.25s poll 15
++25.67s poll 15
++25.73s EVENT {"key":"autoPowerOffMinutes","value":5}
++25.95s EVENT {"key":"autoPowerOffMinutes","value":5}
++27.37s autoPowerOffMinutes restored 5
+
+## Run 3: raw RX after each write, RET lines omitted. 0xA0 follows only for 0x41 and 0x83 here (and 0x81, 0x84 in run 1).
+
++0.04s == volume {"muted":false,"level":20} -> {"muted":false,"level":18}
++0.10s RX 04 ff 0c 00 96 c3 14 21 20 03 00 00 12 ff c2
++1.33s after 1.2s {"muted":false,"level":18}
++1.38s RX 04 ff 0c 00 96 c3 14 21 20 06 00 00 14 ff c7
++2.61s restored {"muted":false,"level":20}
++2.64s == balance 20 -> 30
++2.70s RX 04 ff 0a 00 96 c3 14 22 20 0a 00 1e d7
++3.92s after 1.2s 30
++3.98s RX 04 ff 0a 00 96 c3 14 22 20 0d 00 14 d0
++5.21s restored 20
++5.25s == sidetone 4 -> 2
++5.30s RX 04 ff 0b 00 96 c3 14 23 20 11 00 02 ff c2
++6.53s after 1.2s 2
++6.59s RX 04 ff 0b 00 96 c3 14 23 20 14 00 04 ff c7
++7.82s restored 4
++7.84s == noiseControl {"mode":"ambient","ambientLevel":20,"voiceFocus":false} -> {"mode":"ambient","ambientLevel":12,"voiceFocus":false}
++7.90s RX 04 ff 0d 00 96 c3 14 41 20 18 00 02 0c ff 00 f3
++8.21s RX 04 ff 0d 00 96 c3 14 41 a0 01 00 02 0c ff 00 5c
++9.13s after 1.2s {"mode":"ambient","ambientLevel":12,"voiceFocus":false}
++9.19s RX 04 ff 0d 00 96 c3 14 41 20 1b 00 02 14 ff 00 fe
++9.49s RX 04 ff 0d 00 96 c3 14 41 a0 01 00 02 14 ff 00 64
++10.42s restored {"mode":"ambient","ambientLevel":20,"voiceFocus":false}
++10.45s == noiseControl {"mode":"ambient","ambientLevel":20,"voiceFocus":false} -> {"mode":"ambient","ambientLevel":20,"voiceFocus":true}
++10.51s RX 04 ff 0d 00 96 c3 14 41 20 1f 00 02 14 ff 01 03
++10.82s RX 04 ff 0d 00 96 c3 14 41 a0 01 00 02 14 ff 01 65
++11.74s after 1.2s {"mode":"ambient","ambientLevel":20,"voiceFocus":true}
++11.79s RX 04 ff 0d 00 96 c3 14 41 20 22 00 02 14 ff 00 05
++12.11s RX 04 ff 0d 00 96 c3 14 41 a0 01 00 02 14 ff 00 64
++13.02s restored {"mode":"ambient","ambientLevel":20,"voiceFocus":false}
++13.04s == ncAtPowerOn "off" -> "nc"
++13.10s RX 04 ff 0a 00 96 c3 14 43 20 26 00 01 f7
++14.33s after 1.2s "nc"
++14.39s RX 04 ff 0a 00 96 c3 14 43 20 29 00 00 f9
++15.62s restored "off"
++15.65s == bluetoothAtPowerOn "last" -> "off"
++15.71s RX 04 ff 0a 00 96 c3 14 63 20 2d 00 00 1d
++16.94s after 1.2s "off"
++17.00s RX 04 ff 0a 00 96 c3 14 63 20 30 00 02 22
++18.22s restored "last"
++18.26s == voiceLanguage "en" -> "ja"
++18.31s RX 04 ff 0a 00 96 c3 14 83 20 34 00 01 45
++18.52s RX 04 ff 0a 00 96 c3 14 83 a0 01 00 01 92
++19.53s after 1.2s "ja"
++19.58s RX 04 ff 0a 00 96 c3 14 83 20 37 00 00 47
++19.79s RX 04 ff 0a 00 96 c3 14 83 a0 01 00 00 91
++20.81s restored "en"

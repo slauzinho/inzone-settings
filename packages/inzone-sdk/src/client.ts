@@ -18,6 +18,7 @@ import {
   type SettingValue,
   type SettingValues,
   type WritableKey,
+  type WritableSetting,
 } from './settings.ts';
 import { ClosedError, InzoneError, TimeoutError, UnsupportedError } from './errors.ts';
 
@@ -50,6 +51,7 @@ export class InzoneClient {
   readonly #stopListening: () => void;
   #queue: Promise<unknown> = Promise.resolve();
   #pending: Pending | undefined;
+  #applying: { id: number; done(): void } | undefined;
   #txn = 0;
   #closed = false;
 
@@ -63,7 +65,7 @@ export class InzoneClient {
   }
 
   get<K extends SettingKey>(key: K): Promise<SettingValue<K>> {
-    return this.#serialize(async () => decodeSetting(key, (await this.#request(key, PacketType.get, NO_PARAM)).param));
+    return this.#serialize(async () => decodeSetting(key, await this.#read(key)));
   }
 
   set<K extends WritableKey>(key: K, value: SettingValue<K>): Promise<SettingValue<K>> {
@@ -71,11 +73,16 @@ export class InzoneClient {
       const reason = settings[key as SettingKey].readOnlyReason ?? 'it has no documented write';
       return Promise.reject(new UnsupportedError(`${key} is read-only: ${reason}`));
     }
+    const { id, appliesAsync } = settings[key] as WritableSetting<unknown>;
     return this.#serialize(async () => {
-      const current = (await this.#request(key, PacketType.get, NO_PARAM)).param;
-      decodeSetting(key, current);
-      const reply = await this.#request(key, PacketType.set, encodeSetting(key, value, current));
-      return decodeSetting(key, reply.param);
+      const current = await this.#read(key);
+      const before = decodeSetting(key, current);
+      const next = encodeSetting(key, value, current);
+      if (next.every((b, i) => b === current[i])) return before;
+      const applied = appliesAsync ? this.#applied(id) : undefined;
+      await this.#request(key, PacketType.set, next);
+      await applied;
+      return decodeSetting(key, await this.#read(key));
     });
   }
 
@@ -112,6 +119,25 @@ export class InzoneClient {
     });
     this.#queue = next.catch(() => undefined);
     return next;
+  }
+
+  async #read(key: SettingKey): Promise<Uint8Array> {
+    return (await this.#request(key, PacketType.get, NO_PARAM)).param;
+  }
+
+  #applied(id: number): Promise<void> {
+    return new Promise((resolve) => {
+      const waiter = {
+        id,
+        done: () => {
+          clearTimeout(timer);
+          if (this.#applying === waiter) this.#applying = undefined;
+          resolve();
+        },
+      };
+      const timer = setTimeout(waiter.done, this.#timeoutMs);
+      this.#applying = waiter;
+    });
   }
 
   #request(key: SettingKey, type: number, param: Uint8Array): Promise<Packet> {
@@ -151,7 +177,9 @@ export class InzoneClient {
     if (pending && packet.id === pending.id && packet.txn === pending.txn && packet.type === pending.type) {
       pending.resolve(packet);
     }
-    if (packet.type === PacketType.ntfy || packet.type === PacketType.ntfyActive) this.#emit(packet);
+    if (packet.type !== PacketType.ntfyActive) return;
+    if (this.#applying?.id === packet.id) this.#applying.done();
+    this.#emit(packet);
   }
 
   #emit(packet: Packet): void {
