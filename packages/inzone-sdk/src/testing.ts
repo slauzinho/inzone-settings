@@ -61,6 +61,7 @@ export class SimulatedReceiver implements Transport {
     const key = keyForId(id);
     if (key === undefined || !isWritable(key)) return current;
     if (key === 'volume') return Uint8Array.of(current[0]!, ...param.subarray(1));
+    if (key === 'autoPowerOffMinutes') return Uint8Array.of(param[0]!, param[0] === 0 ? current[1]! : param[0]!);
     return param;
   };
   readonly #replyDelayMs: number;

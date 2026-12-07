@@ -2,18 +2,20 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   AUTO_POWER_OFF_MINUTES,
   InzoneClient,
+  decodeSetting,
   ReceiverUnavailableError,
   type SettingValue,
   type Transport,
   type WritableKey,
 } from 'inzone-sdk';
 import { openNodeTransport } from 'inzone-sdk/node';
+import { restore } from './lib/restore.ts';
 
 const t0 = Date.now();
 const log = (line: string) => console.log(`+${((Date.now() - t0) / 1000).toFixed(2)}s ${line}`);
 const show = (value: unknown) => (value instanceof Error ? `${value.name}` : JSON.stringify(value));
-const payload = (body: Uint8Array) =>
-  Array.from(body.subarray(1, 1 + body[0]!), (b) => b.toString(16).padStart(2, '0')).join(' ');
+const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(' ');
+const payload = (body: Uint8Array) => hex(body.subarray(1, 1 + body[0]!));
 
 function logged(transport: Transport): Transport {
   return {
@@ -57,8 +59,15 @@ interface Row {
   ok: boolean;
 }
 
+interface Restore {
+  key: string;
+  original: string;
+  readback: string;
+  ok: boolean;
+}
+
 const rows: Row[] = [];
-const restores: Row[] = [];
+const restores: Restore[] = [];
 
 async function attempt<T>(run: () => Promise<T>): Promise<T | Error> {
   try {
@@ -69,8 +78,9 @@ async function attempt<T>(run: () => Promise<T>): Promise<T | Error> {
 }
 
 async function exercise<K extends WritableKey>(client: InzoneClient, key: K) {
-  const original = await client.get(key);
-  log(`${key} original ${show(original)}`);
+  const raw = await client.getRaw(key);
+  const original = decodeSetting(key, raw);
+  log(`${key} original ${show(original)} [${hex(raw)}]`);
   try {
     for (const target of targets[key](original)) {
       log(`${key} set ${show(target)}`);
@@ -81,12 +91,12 @@ async function exercise<K extends WritableKey>(client: InzoneClient, key: K) {
       log(`${key} set() ${show(result)} readback ${show(readback)} ${ok ? 'OK' : 'FAIL'}`);
     }
   } finally {
-    log(`${key} restore ${show(original)}`);
-    const result = await attempt(() => client.set(key, original));
-    const readback = await attempt(() => client.get(key));
-    const ok = isDeepStrictEqual(result, original) && isDeepStrictEqual(readback, original);
-    restores.push({ key, original, target: original, result, readback, ok });
-    log(`${key} restored ${show(readback)} ${ok ? 'OK' : 'FAIL'}`);
+    log(`${key} restore [${hex(raw)}]`);
+    const outcome = await attempt(() => restore(client, key, raw));
+    const readback = outcome instanceof Error ? show(outcome) : hex(outcome.readback);
+    const ok = !(outcome instanceof Error) && outcome.ok;
+    restores.push({ key, original: hex(raw), readback, ok });
+    log(`${key} restored [${readback}] ${ok ? 'OK' : 'FAIL'}`);
   }
 }
 
@@ -126,8 +136,8 @@ table(
 );
 table(
   'RESTORED',
-  ['setting', 'original', 'set()', 'readback', 'result'],
-  restores.map((r) => [r.key, show(r.original), show(r.result), show(r.readback), r.ok ? 'OK' : 'FAIL']),
+  ['setting', 'original bytes', 'readback bytes', 'result'],
+  restores.map((r) => [r.key, r.original, r.readback, r.ok ? 'OK' : 'FAIL']),
 );
 
 const failed = [...rows, ...restores].filter((r) => !r.ok).length;

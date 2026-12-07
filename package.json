@@ -7,7 +7,7 @@
     "apps/*"
   ],
   "scripts": {
-    "test": "npm test -w inzone-sdk && npm test -w apps/web && node --test poc/*.test.mjs",
+    "test": "npm test -w inzone-sdk && npm test -w apps/web && node --test poc/*.test.mjs && node --import tsx --test scripts/lib/*.test.ts",
     "typecheck": "npm run typecheck -w inzone-sdk && npm run typecheck -w apps/web && tsc --noEmit -p .",
     "hw:roundtrip": "tsx scripts/hw-roundtrip.ts"
   },

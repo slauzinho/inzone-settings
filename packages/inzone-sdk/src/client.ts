@@ -68,6 +68,10 @@ export class InzoneClient {
     return this.#serialize(async () => decodeSetting(key, await this.#read(key)));
   }
 
+  getRaw(key: SettingKey): Promise<Uint8Array> {
+    return this.#serialize(() => this.#read(key));
+  }
+
   set<K extends WritableKey>(key: K, value: SettingValue<K>): Promise<SettingValue<K>> {
     if (!isWritable(key)) {
       const reason = settings[key as SettingKey].readOnlyReason ?? 'it has no documented write';
