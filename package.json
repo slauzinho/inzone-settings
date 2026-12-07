@@ -11,11 +11,11 @@
     "typecheck": "npm run typecheck -w inzone-sdk && npm run typecheck -w apps/web && tsc --noEmit -p .",
     "hw:roundtrip": "tsx scripts/hw-roundtrip.ts"
   },
-  "dependencies": {
-    "node-hid": "^3.4.0"
-  },
   "devDependencies": {
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "optionalDependencies": {
+    "node-hid": "^3.4.0"
   }
 }
