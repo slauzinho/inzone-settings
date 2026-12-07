@@ -1,0 +1,23 @@
+collection pid=0x0fa8 page=0xff13 usage=0x1 if=5 "INZONE H9 II"
+collection pid=0x0fa8 page=0xc usage=0x1 if=5 "INZONE H9 II"
+collection pid=0x0fa8 page=0xff04 usage=0x1 if=5 "INZONE H9 II"
+collection pid=0x0fa8 page=0xb usage=0x5 if=5 "INZONE H9 II"
++0.00s TX get          Sidetone                   txn=16 raw 01 00 fc 08 96 c3 41 23 01 10 00 ce
++0.06s RX ret          Sidetone                   txn=16 param=[04 ff] {"sidetone":4,"percent":255}
+         raw 04 ff 0b 00 96 c3 14 23 10 10 00 04 ff b3
+sidetone is 4; setting 0, then restoring 4
++0.06s TX set          Sidetone                   txn=17 raw 01 00 fc 0a 96 c3 41 23 02 11 00 00 ff cf
++0.12s RX notify       Sidetone                   txn=17 param=[00 ff] {"sidetone":0,"percent":255}
+         raw 04 ff 0b 00 96 c3 14 23 20 11 00 00 ff c0
++0.12s TX get          Sidetone                   txn=18 raw 01 00 fc 08 96 c3 41 23 01 12 00 d0
++0.18s RX ret          Sidetone                   txn=18 param=[00 ff] {"sidetone":0,"percent":255}
+         raw 04 ff 0b 00 96 c3 14 23 10 12 00 00 ff b1
++0.18s TX set          Sidetone                   txn=19 raw 01 00 fc 0a 96 c3 41 23 02 13 00 04 ff d5
++0.24s RX notify       Sidetone                   txn=19 param=[04 ff] {"sidetone":4,"percent":255}
+         raw 04 ff 0b 00 96 c3 14 23 20 13 00 04 ff c6
++0.24s TX get          Sidetone                   txn=20 raw 01 00 fc 08 96 c3 41 23 01 14 00 d2
++0.30s RX ret          Sidetone                   txn=20 param=[04 ff] {"sidetone":4,"percent":255}
+         raw 04 ff 0b 00 96 c3 14 23 10 14 00 04 ff b7
+RESULT read=4 wrote=0 readback=0 restored=4
+
+listening 1s for unsolicited events...

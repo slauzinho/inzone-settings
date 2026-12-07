@@ -1,0 +1,16 @@
+# Chrome 158, macOS, http://127.0.0.1:8765/index.html, receiver switch on PC.
+# Collections Chrome exposed after requestDevice({filters:[{vendorId:0x054c}]}):
+INZONE H9 II  vid=0x54c pid=0x0fa8
+  page=0xff13 usage=0x1  in#0x07(61B) out#0x06(61B)
+  page=0xc usage=0x1  in#0x0c(1B)
+  page=0xff04 usage=0x1  in#0x02(63B) out#0x02(63B)
+  page=0xb usage=0x5  in#0x05(1B) out#0x05(1B)
+# "Read all settings": every reply byte-identical to evidence/2026-12-07-pc-mode-probe.txt (node-hid).
+# Key lines:
+RX ret ModelInfo param=[05 01 ff ff ff 00 33 33 33 33 33 33 33 00 33 33 33 33 33 33 33 00 ... 01 ff] modelId 5 = INZONE H9 II
+RX ret FirmwareVersion param=[01 01 00 00 01 01 00 00]
+RX ret BatteryInfo param=[00 24] 36 %
+RX ret HeadphoneVolume param=[00 14 ff]; GameChatBalance [14]; Sidetone [04 ff]; Mic [00 ff ff]
+RX ret AmbientSetting [02 14 ff 00]; NoiseCancellingToggle [01 01 01]; NcStartupMode [00]
+RX ret BluetoothStatus [00 03]; BluetoothStartupMode [02]; AutoPowerOff [05 05]; VoicePromptLanguage [00]; Guidance [01]; MicAttachedStatus [00]
+no answer (1.5 s): Surround, BluetoothSoundQuality, Led, ConnectionDestinationMode, IncomingPermission

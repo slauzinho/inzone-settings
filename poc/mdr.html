@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INZONE Bluetooth EQ probe</title>
+<style>
+	:root { --bg: #fff; --fg: #111; --muted: #666; --line: #ddd; --ok: #0a7d32; --bad: #b3261e; }
+	@media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #eee; --muted: #999; --line: #333; --ok: #5fd38a; --bad: #ff8a80; } }
+	body { background: var(--bg); color: var(--fg); font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; margin: 0 auto; max-width: 960px; padding: 16px; }
+	button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; cursor: pointer; }
+	button:disabled { opacity: .4; cursor: default; }
+	pre { background: color-mix(in srgb, var(--fg) 6%, transparent); border: 1px solid var(--line); padding: 10px; height: 460px; overflow: auto; font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+	.muted { color: var(--muted); } .ok { color: var(--ok); } .bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<h1>INZONE Bluetooth EQ probe</h1>
+<p class="muted">Throwaway instrument. Opens Sony's MDR service over Bluetooth RFCOMM with Web Serial and sends GET commands only. Pair the headset with this computer first.</p>
+<button id="connect">Connect over Bluetooth</button>
+<button id="read" disabled>Read info and EQ</button>
+<button id="copy">Copy log</button>
+<pre id="log"></pre>
+<script type="module">
+import { MDR_UUID_V1, MDR_UUID_V2, DataType, Gets, pack, unpack, createFramer } from './mdr.js';
+
+const $ = (id) => document.getElementById(id);
+const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
+const ascii = (b) => Array.from(b, (x) => (x >= 0x20 && x < 0x7f ? String.fromCharCode(x) : '.')).join('');
+const t0 = performance.now();
+const log = (msg, cls = '') => {
+	const line = document.createElement('div');
+	line.textContent = `+${((performance.now() - t0) / 1000).toFixed(2)}s ${msg}`;
+	if (cls) line.className = cls;
+	$('log').append(line);
+	$('log').scrollTop = $('log').scrollHeight;
+};
+
+if (!('serial' in navigator)) log('navigator.serial is missing: needs desktop Chrome or Edge 117+.', 'bad');
+
+let writer = null;
+let seq = 0;
+let ackWaiter = null;
+
+async function write(bytes) {
+	await writer.write(bytes);
+}
+
+const onFrame = async (frame) => {
+	const f = unpack(frame);
+	if (f.error) return log(`RX ? ${f.error} ${hex(frame)}`, 'bad');
+	if (f.type === DataType.ack) {
+		log(`RX ACK seq=${f.seq}`, 'muted');
+		ackWaiter?.();
+		return;
+	}
+	log(`RX type=0x${f.type.toString(16)} seq=${f.seq} cmd=0x${(f.data[0] ?? 0).toString(16)} ${f.checksumOk ? '' : 'BAD-CHECKSUM '}data=[${hex(f.data)}] "${ascii(f.data)}"`, 'ok');
+	await write(pack(DataType.ack, 1 - f.seq, []));
+};
+const framer = createFramer(onFrame);
+
+async function send(name, data) {
+	const frame = pack(DataType.mdr, seq, data);
+	log(`TX ${name} seq=${seq} ${hex(frame)}`, 'muted');
+	const acked = new Promise((resolve) => {
+		const timer = setTimeout(() => { log(`   no ACK for ${name}`, 'bad'); resolve(false); }, 2000);
+		ackWaiter = () => { clearTimeout(timer); ackWaiter = null; resolve(true); };
+	});
+	await write(frame);
+	if (await acked) seq = 1 - seq;
+	await new Promise((r) => setTimeout(r, 400)); // let the RET arrive before the next GET
+}
+
+$('connect').onclick = async () => {
+	const port = await navigator.serial.requestPort({ allowedBluetoothServiceClassIds: [MDR_UUID_V2, MDR_UUID_V1] });
+	log(`picked port ${JSON.stringify(port.getInfo())}`);
+	await port.open({ baudRate: 115200 });
+	writer = port.writable.getWriter();
+	log('port open', 'ok');
+	$('read').disabled = false;
+	(async () => {
+		const reader = port.readable.getReader();
+		for (;;) {
+			const { value, done } = await reader.read();
+			if (done) break;
+			framer(value);
+		}
+	})().catch((e) => log(`read loop ended: ${e.message}`, 'bad'));
+};
+
+$('read').onclick = async () => {
+	for (const [name, data] of Object.entries(Gets)) await send(name, data);
+	log('done');
+};
+$('copy').onclick = () => navigator.clipboard.writeText($('log').innerText);
+</script>
+</body>
+</html>

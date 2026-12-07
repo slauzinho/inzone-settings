@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INZONE WebHID probe</title>
+<style>
+	:root { --bg: #fff; --fg: #111; --muted: #666; --line: #ddd; --ok: #0a7d32; --bad: #b3261e; }
+	@media (prefers-color-scheme: dark) { :root { --bg: #141414; --fg: #eee; --muted: #999; --line: #333; --ok: #5fd38a; --bad: #ff8a80; } }
+	body { background: var(--bg); color: var(--fg); font: 14px/1.45 ui-sans-serif, system-ui, sans-serif; margin: 0 auto; max-width: 960px; padding: 16px; }
+	button { font: inherit; padding: 6px 12px; margin: 0 6px 6px 0; cursor: pointer; }
+	button:disabled { opacity: .4; cursor: default; }
+	pre { background: color-mix(in srgb, var(--fg) 6%, transparent); border: 1px solid var(--line); padding: 10px; overflow: auto; font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+	#log { height: 420px; }
+	.muted { color: var(--muted); }
+	.ok { color: var(--ok); } .bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<h1>INZONE WebHID probe</h1>
+<p class="muted">Throwaway instrument. Reads use documented GET packets. The only write is the sidetone round trip, which restores the original value.</p>
+<div>
+	<button id="connect">Connect receiver</button>
+	<button id="readAll" disabled>Read all settings</button>
+	<button id="battery" disabled>Read battery</button>
+	<button id="sidetone" disabled>Sidetone round trip (writes)</button>
+	<button id="copy">Copy log</button>
+</div>
+<h2>Collections Chrome exposes</h2>
+<pre id="collections" class="muted">Not connected.</pre>
+<h2>Log</h2>
+<pre id="log"></pre>
+<script type="module">
+import {
+	SONY_VID, CONTROL_USAGE_PAGE, CONTROL_REPORT_ID, Type, Ids, idName, typeName, hex, hex1,
+	encodeCommand, decodePacket, toReportBodies, createReassembler, describe,
+} from './protocol.js';
+
+const $ = (id) => document.getElementById(id);
+const t0 = performance.now();
+const log = (msg, cls = '') => {
+	const line = document.createElement('div');
+	line.textContent = `+${((performance.now() - t0) / 1000).toFixed(2)}s ${msg}`;
+	if (cls) line.className = cls;
+	$('log').append(line);
+	$('log').scrollTop = $('log').scrollHeight;
+};
+
+if (!('hid' in navigator)) log('navigator.hid is missing: WebHID needs Chrome or Edge on a secure origin (localhost counts).', 'bad');
+
+let device = null;
+let txn = 0x10;
+const pending = new Map();
+
+const feed = createReassembler((raw) => {
+	const p = decodePacket(raw);
+	if (p.error) return log(`RX ? ${p.error} ${hex(raw)}`, 'bad');
+	const decoded = describe[p.id] && p.param.length ? JSON.stringify(describe[p.id](p.param)) : '';
+	log(`RX ${typeName(p.type)} ${idName(p.id)} txn=${p.txn} param=[${hex(p.param)}] ${p.checksumOk ? '' : 'BAD-CHECKSUM'} ${decoded}`, p.type === Type.ret ? 'ok' : '');
+	pending.get(p.txn)?.(p);
+});
+
+function describeCollections(d) {
+	const lines = [`${d.productName}  vid=0x${d.vendorId.toString(16)} pid=0x${d.productId.toString(16).padStart(4, '0')}`];
+	for (const c of d.collections) {
+		const reports = (kind, list) => list.map((r) => `${kind}#0x${hex1(r.reportId)}(${r.items.reduce((n, i) => n + (i.reportSize * i.reportCount) / 8, 0)}B)`).join(' ');
+		lines.push(`  page=0x${c.usagePage.toString(16)} usage=0x${c.usage.toString(16)}  ${reports('in', c.inputReports)} ${reports('out', c.outputReports)} ${reports('feat', c.featureReports)}`);
+	}
+	return lines.join('\n');
+}
+
+$('connect').onclick = async () => {
+	const picked = await navigator.hid.requestDevice({ filters: [{ vendorId: SONY_VID }] });
+	if (!picked.length) return log('no device picked');
+	$('collections').textContent = picked.map(describeCollections).join('\n\n');
+	$('collections').className = '';
+	device = picked.find((d) => d.collections.some((c) => c.usagePage === CONTROL_USAGE_PAGE)) ?? null;
+	for (const d of picked) {
+		if (!d.opened) await d.open();
+		d.addEventListener('inputreport', (e) => {
+			const body = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+			if (d === device && e.reportId === CONTROL_REPORT_ID) feed(body);
+			else log(`RX report 0x${hex1(e.reportId)} on pid 0x${d.productId.toString(16)}: ${hex(body.subarray(0, 24))}`);
+		});
+	}
+	if (!device) {
+		log('Opened, but no 0xFF04 control collection is exposed. Set the receiver switch to PC and reconnect.', 'bad');
+		log('Still listening on every exposed collection; any input report will print here.');
+		return;
+	}
+	log(`control collection open on pid 0x${device.productId.toString(16)}`, 'ok');
+	for (const b of ['readAll', 'battery', 'sidetone']) $(b).disabled = false;
+};
+
+async function send(id, type, param = []) {
+	const t = txn++;
+	const pkt = encodeCommand({ id, type, txn: t, param });
+	log(`TX ${typeName(type)} ${idName(id)} txn=${t} ${hex(pkt)}`, 'muted');
+	for (const body of toReportBodies(pkt)) await device.sendReport(CONTROL_REPORT_ID, body);
+	return new Promise((resolve) => {
+		const timer = setTimeout(() => { pending.delete(t); log(`   no answer for ${idName(id)}`, 'muted'); resolve(null); }, 1500);
+		pending.set(t, (p) => { clearTimeout(timer); pending.delete(t); resolve(p); });
+	});
+}
+
+$('readAll').onclick = async () => { for (const id of Object.keys(Ids).map(Number)) await send(id, Type.get); };
+$('battery').onclick = () => send(0x04, Type.get);
+$('sidetone').onclick = async () => {
+	const before = await send(0x23, Type.get);
+	if (!before) return log('sidetone GET unanswered; not writing', 'bad');
+	const [value, percent] = before.param;
+	const target = value === 0 ? 3 : 0;
+	if (!confirm(`Sidetone is ${value}. Write ${target}, read it back, then restore ${value}?`)) return;
+	await send(0x23, Type.set, [target, percent]);
+	const mid = await send(0x23, Type.get);
+	await send(0x23, Type.set, [value, percent]);
+	const after = await send(0x23, Type.get);
+	const ok = mid?.param[0] === target && after?.param[0] === value;
+	log(`RESULT read=${value} wrote=${target} readback=${mid?.param[0]} restored=${after?.param[0]}`, ok ? 'ok' : 'bad');
+};
+$('copy').onclick = () => navigator.clipboard.writeText($('collections').textContent + '\n\n' + $('log').innerText);
+</script>
+</body>
+</html>

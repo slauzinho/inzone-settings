@@ -1,0 +1,8 @@
+{
+  "name": "inzone-poc",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "node-hid": "^3.4.0"
+  }
+}

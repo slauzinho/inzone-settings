@@ -1,0 +1,106 @@
+collection pid=0x0fa8 page=0xff13 usage=0x1 if=5 "INZONE H9 II"
+collection pid=0x0fa8 page=0xc usage=0x1 if=5 "INZONE H9 II"
+collection pid=0x0fa8 page=0xff04 usage=0x1 if=5 "INZONE H9 II"
+collection pid=0x0fa8 page=0xb usage=0x5 if=5 "INZONE H9 II"
++0.00s TX get          ConnectStatus2Ghz          txn=16 raw 01 00 fc 08 96 c3 21 01 01 10 00 8c
++0.01s RX ret          ConnectStatus2Ghz          txn=16 param=[01] 
+         raw 04 ff 0a 00 96 c3 12 01 10 10 00 01 8d
++0.01s TX get          ModelInfo                  txn=17 raw 01 00 fc 08 96 c3 41 02 01 11 00 ae
++0.03s RX ret          ModelInfo                  txn=17 param=[05 01 ff ff ff 00 33 33 33 33 33 33 33 00 33 33 33 33 33 33 33 00 00 00 00 00 00 00 00 00 01 ff] {"modelId":5,"model":"INZONE H9 II","destination":1,"serial":65535,"colour":255,"status":0}
+         raw 04 ff 29 00 96 c3 14 02 10 11 00 05 01 ff ff ff 00 33 33 33 33 33 33 33 00 33 33 33 33 33 33 33 00 00 00 00 00 00 00 00 00 01 ff 5d
++0.03s TX get          FirmwareVersion            txn=18 raw 01 00 fc 08 96 c3 41 03 01 12 00 b0
++0.07s RX ret          FirmwareVersion            txn=18 param=[01 01 00 00 01 01 00 00] 
+         raw 04 ff 11 00 96 c3 14 03 10 12 00 01 01 00 00 01 01 00 00 96
++0.07s TX get          BatteryInfo                txn=19 raw 01 00 fc 08 96 c3 41 04 01 13 00 b2
++0.10s RX ret          BatteryInfo                txn=19 param=[00 24] {"status":0,"percent":36,"rest":""}
+         raw 04 ff 0b 00 96 c3 14 04 10 13 00 00 24 b8
++0.10s TX get          HostSelectSwitch           txn=20 raw 01 00 fc 08 96 c3 21 05 01 14 00 94
++0.11s RX ret          HostSelectSwitch           txn=20 param=[00] 
+         raw 04 ff 0a 00 96 c3 12 05 10 14 00 00 94
++0.11s TX get          AllFunctionSettingsPart1   txn=21 raw 01 00 fc 08 96 c3 41 06 01 15 00 b6
++0.13s RX ret          AllFunctionSettingsPart1   txn=21 param=[05 00 24 00 14 ff 14 04 ff] 
+         raw 04 ff 12 00 96 c3 14 06 10 15 00 05 00 24 00 14 ff 14 04 ff eb
++0.13s TX get          AllFunctionSettingsPart2   txn=22 raw 01 00 fc 08 96 c3 41 07 01 16 00 b8
++0.16s RX ret          AllFunctionSettingsPart2   txn=22 param=[00 ff ff 02 14 ff 00 01 01 01] 
+         raw 04 ff 13 00 96 c3 14 07 10 16 00 00 ff ff 02 14 ff 00 01 01 01 b0
++0.16s TX get          AllFunctionSettingsPart3   txn=23 raw 01 00 fc 08 96 c3 41 08 01 17 00 ba
++0.18s RX ret          AllFunctionSettingsPart3   txn=23 param=[00 00 03 ff 02 05 05 ff 00 01 ff 00] 
+         raw 04 ff 15 00 96 c3 14 08 10 17 00 00 00 03 ff 02 05 05 ff 00 01 ff 00 a9
++0.19s TX get          BootStatus                 txn=24 raw 01 00 fc 08 96 c3 21 09 01 18 00 9c
++0.19s RX ret          BootStatus                 txn=24 param=[00] 
+         raw 04 ff 0a 00 96 c3 12 09 10 18 00 00 9c
++0.19s TX get          HeadphoneVolume            txn=25 raw 01 00 fc 08 96 c3 41 21 01 19 00 d5
++0.22s RX ret          HeadphoneVolume            txn=25 param=[00 14 ff] {"mute":0,"volume":20,"percent":255}
+         raw 04 ff 0c 00 96 c3 14 21 10 19 00 00 14 ff ca
++0.22s TX get          GameChatBalance            txn=26 raw 01 00 fc 08 96 c3 41 22 01 1a 00 d7
++0.25s RX ret          GameChatBalance            txn=26 param=[14] {"balance":20,"note":"0 = all game, 100 = all chat"}
+         raw 04 ff 0a 00 96 c3 14 22 10 1a 00 14 cd
++0.25s TX get          Sidetone                   txn=27 raw 01 00 fc 08 96 c3 41 23 01 1b 00 d9
++0.28s RX ret          Sidetone                   txn=27 param=[04 ff] {"sidetone":4,"percent":255}
+         raw 04 ff 0b 00 96 c3 14 23 10 1b 00 04 ff be
++0.28s TX get          Mic                        txn=28 raw 01 00 fc 08 96 c3 41 24 01 1c 00 db
++0.30s RX ret          Mic                        txn=28 param=[00 ff ff] {"micMute":0,"value":255,"percent":255}
+         raw 04 ff 0c 00 96 c3 14 24 10 1c 00 00 ff ff bb
++0.30s TX get          Surround                   txn=29 raw 01 00 fc 08 96 c3 41 25 01 1d 00 dd
++1.81s TX get          AmbientSetting             txn=30 raw 01 00 fc 08 96 c3 41 41 01 1e 00 fa
++1.83s RX ret          AmbientSetting             txn=30 param=[02 14 ff 00] {"mode":"ambient","ambientLevel":20,"voiceFocus":0}
+         raw 04 ff 0d 00 96 c3 14 41 10 1e 00 02 14 ff 00 f1
++1.83s TX get          NoiseCancellingToggle      txn=31 raw 01 00 fc 08 96 c3 41 42 01 1f 00 fc
++1.86s RX ret          NoiseCancellingToggle      txn=31 param=[01 01 01] 
+         raw 04 ff 0c 00 96 c3 14 42 10 1f 00 01 01 01 e1
++1.87s TX get          NcStartupMode              txn=32 raw 01 00 fc 08 96 c3 41 43 01 20 00 fe
++1.90s RX ret          NcStartupMode              txn=32 param=[00] 
+         raw 04 ff 0a 00 96 c3 14 43 10 20 00 00 e0
++1.90s TX get          BluetoothStatus            txn=33 raw 01 00 fc 08 96 c3 41 61 01 21 00 1d
++1.92s RX ret          BluetoothStatus            txn=33 param=[00 03] 
+         raw 04 ff 0b 00 96 c3 14 61 10 21 00 00 03 02
++1.92s TX get          BluetoothSoundQuality      txn=34 raw 01 00 fc 08 96 c3 41 62 01 22 00 1f
++3.43s TX get          BluetoothStartupMode       txn=35 raw 01 00 fc 08 96 c3 41 63 01 23 00 21
++3.46s RX ret          BluetoothStartupMode       txn=35 param=[02] 
+         raw 04 ff 0a 00 96 c3 14 63 10 23 00 02 05
++3.46s TX get          AutoPowerOff               txn=36 raw 01 00 fc 08 96 c3 41 81 01 24 00 40
++3.48s RX ret          AutoPowerOff               txn=36 param=[05 05] {"autoPowerOffMinutes":5}
+         raw 04 ff 0b 00 96 c3 14 81 10 24 00 05 05 2c
++3.48s TX get          Led                        txn=37 raw 01 00 fc 08 96 c3 41 82 01 25 00 42
++4.99s TX get          VoicePromptLanguage        txn=38 raw 01 00 fc 08 96 c3 41 83 01 26 00 44
++5.02s RX ret          VoicePromptLanguage        txn=38 param=[00] 
+         raw 04 ff 0a 00 96 c3 14 83 10 26 00 00 26
++5.02s TX get          Guidance                   txn=39 raw 01 00 fc 08 96 c3 41 84 01 27 00 46
++5.04s RX ret          Guidance                   txn=39 param=[01] 
+         raw 04 ff 0a 00 96 c3 14 84 10 27 00 01 29
++5.04s TX get          ConnectionDestinationMode  txn=40 raw 01 00 fc 08 96 c3 41 85 01 28 00 48
++6.54s TX get          IncomingPermission         txn=41 raw 01 00 fc 08 96 c3 41 8e 01 29 00 52
++8.05s TX get          MicAttachedStatus          txn=42 raw 01 00 fc 08 96 c3 41 8f 01 2a 00 54
++8.08s RX ret          MicAttachedStatus          txn=42 param=[00] 
+         raw 04 ff 0a 00 96 c3 14 8f 10 2a 00 00 36
+
+SUMMARY
+ConnectStatus2Ghz          [01]
+ModelInfo                  [05 01 ff ff ff 00 33 33 33 33 33 33 33 00 33 33 33 33 33 33 33 00 00 00 00 00 00 00 00 00 01 ff]
+FirmwareVersion            [01 01 00 00 01 01 00 00]
+BatteryInfo                [00 24]
+HostSelectSwitch           [00]
+AllFunctionSettingsPart1   [05 00 24 00 14 ff 14 04 ff]
+AllFunctionSettingsPart2   [00 ff ff 02 14 ff 00 01 01 01]
+AllFunctionSettingsPart3   [00 00 03 ff 02 05 05 ff 00 01 ff 00]
+BootStatus                 [00]
+HeadphoneVolume            [00 14 ff]
+GameChatBalance            [14]
+Sidetone                   [04 ff]
+Mic                        [00 ff ff]
+Surround                   no answer
+AmbientSetting             [02 14 ff 00]
+NoiseCancellingToggle      [01 01 01]
+NcStartupMode              [00]
+BluetoothStatus            [00 03]
+BluetoothSoundQuality      no answer
+BluetoothStartupMode       [02]
+AutoPowerOff               [05 05]
+Led                        no answer
+VoicePromptLanguage        [00]
+Guidance                   [01]
+ConnectionDestinationMode  no answer
+IncomingPermission         no answer
+MicAttachedStatus          [00]
+
+listening 5s for unsolicited events...
