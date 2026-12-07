@@ -18,7 +18,7 @@ Chrome treats the receiver in PC mode and in OTHER mode as two devices, because 
 
 ## What the page shows
 
-Every value on the page is one the headset confirmed: the read on connect, the value read back after each write, and the events the headset sends. A control shows "Saving" while a write is in flight. If the write fails, or the headset keeps a different value, the control returns to the stored value and says so. Sliders write once, when you let go.
+While a write is in flight, the control shows the value you asked for and says "Saving". Every other value on the page is one the headset confirmed: the read on connect, the value read back after each write, and the events the headset sends. If the write fails, or the headset keeps a different value, the control returns to the stored value and says so. The message clears when the headset later reports the value you asked for. Sliders write once, when you let go.
 
 The equalizer can't be changed here. INZONE Hub's PC-mode equalizer is processing on Windows, and the equalizer stored in the headset is written only over Bluetooth. See [FEASIBILITY.md](../../FEASIBILITY.md).
 
