@@ -58,13 +58,14 @@ test('flipping to a mode this browser has not been granted falls back to idle un
   expect(status(connection)).toBe('wrong-mode');
 });
 
-const pc = { vendorId: SONY_VENDOR_ID, productId: ReceiverProductId.pc };
-const other = { vendorId: SONY_VENDOR_ID, productId: ReceiverProductId.other };
+const controlCollection = { usagePage: 0xff04, outputReports: [{ reportId: 0x02 }] };
+const pc = { vendorId: SONY_VENDOR_ID, productId: ReceiverProductId.pc, collections: [controlCollection] };
+const other = { vendorId: SONY_VENDOR_ID, productId: ReceiverProductId.other, collections: [] };
 
 test('disconnect then connect of a 0x0FA9 receiver lands in wrong-mode', () => {
   let state: Connection = { status: 'connecting', device: pc };
   state = connectionReducer(state, { type: 'disconnected', device: pc });
-  state = connectionReducer(state, { type: 'found', device: other });
+  state = connectionReducer(state, { type: 'found', devices: [other] });
   expect(state).toEqual({ status: 'wrong-mode', device: other });
 });
 
@@ -86,6 +87,6 @@ test('a failed open shows the reason', () => {
 });
 
 test('a non-Sony device is ignored', () => {
-  const state = connectionReducer({ status: 'idle' }, { type: 'found', device: { vendorId: 1, productId: 2 } });
+  const state = connectionReducer({ status: 'idle' }, { type: 'found', devices: [{ vendorId: 1, productId: 2, collections: [controlCollection] }] });
   expect(state).toEqual({ status: 'idle' });
 });

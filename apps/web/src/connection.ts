@@ -1,4 +1,4 @@
-import { InzoneClient, classifyReceiver } from 'inzone-sdk';
+import { InzoneClient, classifyReceiver, hasControlCollection } from 'inzone-sdk';
 import { startDeviceSession, type DeviceSession } from './device.ts';
 import type { HidPort, Receiver } from './hid.ts';
 import { createStore, type Store } from './store.ts';
@@ -16,10 +16,12 @@ export type ConnectionEvent<D extends Receiver = Receiver> =
   | { type: 'request' }
   | { type: 'request-cancelled' }
   | { type: 'request-failed'; message: string }
-  | { type: 'found'; device: D }
+  | { type: 'found'; devices: readonly D[] }
   | { type: 'opened'; device: D; session: DeviceSession }
   | { type: 'open-failed'; device: D; message: string }
   | { type: 'disconnected'; device: D };
+
+export const NO_SETTINGS_INTERFACE = 'The chosen receiver exposes no settings interface. Unplug it, plug it back in, and choose it again.';
 
 export function connectionReducer<D extends Receiver>(state: Connection<D>, event: ConnectionEvent<D>): Connection<D> {
   if (state.status === 'unsupported') return state;
@@ -32,9 +34,12 @@ export function connectionReducer<D extends Receiver>(state: Connection<D>, even
     case 'request-failed':
       return state.status === 'requesting' ? { status: 'error', message: event.message } : state;
     case 'found': {
-      const mode = classifyReceiver(event.device);
-      if (busy || mode === undefined) return state;
-      return { status: mode === 'pc' ? 'connecting' : 'wrong-mode', device: event.device };
+      if (busy) return state;
+      const control = event.devices.find((d) => classifyReceiver(d) === 'pc' && hasControlCollection(d));
+      if (control) return { status: 'connecting', device: control };
+      const other = event.devices.find((d) => classifyReceiver(d) === 'other');
+      if (other) return { status: 'wrong-mode', device: other };
+      return state.status === 'requesting' ? { status: 'error', message: NO_SETTINGS_INTERFACE } : state;
     }
     case 'opened':
       return state.status === 'connecting' && state.device === event.device
@@ -54,9 +59,6 @@ export interface ConnectionController<D extends Receiver = Receiver> extends Sto
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-const preferPc = <D extends Receiver>(devices: D[]) =>
-  devices.find((d) => classifyReceiver(d) === 'pc') ?? devices.find((d) => classifyReceiver(d) === 'other');
 
 export function startConnection<D extends Receiver>(port: HidPort<D> | undefined): ConnectionController<D> {
   const store = createStore<Connection<D>, ConnectionEvent<D>>(
@@ -86,21 +88,18 @@ export function startConnection<D extends Receiver>(port: HidPort<D> | undefined
   };
 
   port.watch(
-    (device) => dispatch({ type: 'found', device }),
+    (device) => dispatch({ type: 'found', devices: [device] }),
     (device) => dispatch({ type: 'disconnected', device }),
   );
-  void port.getDevices().then((devices) => {
-    const device = preferPc(devices);
-    if (device) dispatch({ type: 'found', device });
-  });
+  void port.getDevices().then((devices) => dispatch({ type: 'found', devices }));
 
   return {
     ...controller,
     async request() {
       dispatch({ type: 'request' });
       try {
-        const device = await port.requestDevice();
-        dispatch(device ? { type: 'found', device } : { type: 'request-cancelled' });
+        const devices = await port.requestDevice();
+        dispatch(devices.length ? { type: 'found', devices } : { type: 'request-cancelled' });
       } catch (error) {
         dispatch({ type: 'request-failed', message: messageOf(error) });
       }
