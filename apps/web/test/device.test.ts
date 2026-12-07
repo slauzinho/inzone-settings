@@ -1,0 +1,74 @@
+import { InzoneClient, settings } from 'inzone-sdk';
+import { SimulatedReceiver } from 'inzone-sdk/testing';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { deviceReducer, initialDevice, shown, startDeviceSession, type DeviceSession } from '../src/device.ts';
+
+let receiver: SimulatedReceiver;
+let session: DeviceSession;
+
+beforeEach(async () => {
+  receiver = new SimulatedReceiver();
+  session = startDeviceSession(new InzoneClient(receiver));
+  await vi.waitFor(() => expect(session.getState().loaded).toBe(true));
+});
+
+test('connecting reads every setting the headset reports', () => {
+  const { values } = session.getState();
+  expect(values.volume).toEqual({ muted: false, level: 20 });
+  expect(values.battery).toEqual({ charging: false, percent: 36 });
+  expect(values.model?.name).toBe('INZONE H9 II');
+});
+
+test('the volume shown after a write is the value set() read back, though volume emits no event', async () => {
+  await session.write('volume', { muted: false, level: 10 });
+  expect(shown(session.getState(), 'volume')).toEqual({ muted: false, level: 10 });
+  expect(session.getState().writes.volume).toBeUndefined();
+  expect(receiver.current('volume')).toEqual({ muted: false, level: 10 });
+});
+
+test('a control shows the requested value while the write is in flight', async () => {
+  const writing = session.write('noiseControl', { mode: 'nc', ambientLevel: 20, voiceFocus: false });
+  expect(session.getState().writes.noiseControl?.status).toBe('writing');
+  expect(shown(session.getState(), 'noiseControl')?.mode).toBe('nc');
+  expect(session.getState().values.noiseControl?.mode).toBe('ambient');
+  await writing;
+  expect(session.getState().values.noiseControl?.mode).toBe('nc');
+});
+
+test('the store shows what the device stored, not what was asked for', async () => {
+  receiver.accept = (_id, param) => Uint8Array.of(Math.min(param[0]!, 50));
+  await session.write('balance', 70);
+  expect(shown(session.getState(), 'balance')).toBe(50);
+});
+
+test('a failed write reverts the control to the confirmed value and keeps the reason', async () => {
+  await session.write('balance', 101);
+  const state = session.getState();
+  expect(shown(state, 'balance')).toBe(20);
+  expect(state.writes.balance).toMatchObject({ status: 'failed' });
+  expect(receiver.writes).toEqual([]);
+});
+
+test('a change made on the headset updates the store', async () => {
+  receiver.notify('noiseControl', { mode: 'off', ambientLevel: 20, voiceFocus: false });
+  await vi.waitFor(() => expect(session.getState().values.noiseControl?.mode).toBe('off'));
+});
+
+test('after dispose, headset events no longer reach the store', async () => {
+  session.dispose();
+  receiver.emit({ id: settings.noiseControl.id, type: 0xa0, txn: 1, param: Uint8Array.of(1, 20, 0xff, 0) });
+  await new Promise((r) => setTimeout(r, 10));
+  expect(session.getState().values.noiseControl?.mode).toBe('ambient');
+});
+
+test('an older write that settles late does not clear a newer pending write', () => {
+  let state = deviceReducer(initialDevice, { type: 'write-started', seq: 1, request: { key: 'sidetone', value: 2 } });
+  state = deviceReducer(state, { type: 'write-started', seq: 2, request: { key: 'sidetone', value: 6 } });
+  state = deviceReducer(state, { type: 'write-confirmed', seq: 1, change: { key: 'sidetone', value: 2 } });
+  expect(shown(state, 'sidetone')).toBe(6);
+  state = deviceReducer(state, { type: 'write-failed', seq: 1, key: 'sidetone', message: 'late' });
+  expect(state.writes.sidetone?.status).toBe('writing');
+  state = deviceReducer(state, { type: 'write-confirmed', seq: 2, change: { key: 'sidetone', value: 6 } });
+  expect(state.writes.sidetone).toBeUndefined();
+  expect(shown(state, 'sidetone')).toBe(6);
+});
