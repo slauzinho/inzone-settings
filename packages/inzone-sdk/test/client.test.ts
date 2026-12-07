@@ -4,67 +4,16 @@ import {
   PacketType,
   TimeoutError,
   UnsupportedError,
-  createReassembler,
-  decodePacket,
-  encodePacket,
-  toReportBodies,
-  type Packet,
   type SettingEvent,
-  type Transport,
 } from '../src/index.ts';
-import { bytes, hex } from './bytes.ts';
+import { SimulatedReceiver } from '../src/testing.ts';
+import { bytes } from './bytes.ts';
 
-class FakeReceiver implements Transport {
-  readonly state = new Map<number, Uint8Array>([
-    [0x21, bytes('00 14 ff')],
-    [0x22, bytes('14')],
-    [0x23, bytes('04 ff')],
-    [0x41, bytes('02 14 ff 00')],
-  ]);
-  readonly appliesLate = new Set([0x41]);
-  readonly writes: string[] = [];
-  accept: (id: number, param: Uint8Array) => Uint8Array = (_id, param) => param;
-  #listeners = new Set<(reportId: number, body: Uint8Array) => void>();
-  #feed = createReassembler((raw) => this.#handle(decodePacket(raw)!));
-
-  async send(body: Uint8Array) {
-    this.#feed(body);
-  }
-
-  onReport(cb: (reportId: number, body: Uint8Array) => void) {
-    this.#listeners.add(cb);
-    return () => this.#listeners.delete(cb);
-  }
-
-  async close() {}
-
-  emit(packet: Omit<Packet, 'kind' | 'dst' | 'src'>) {
-    const raw = encodePacket({ kind: 'event', dst: 1, src: 4, ...packet });
-    queueMicrotask(() => {
-      for (const body of toReportBodies(raw)) for (const cb of this.#listeners) cb(0x02, body);
-    });
-  }
-
-  #handle({ id, type, txn, param }: Packet) {
-    const current = this.state.get(id);
-    if (!current) return;
-    if (type === PacketType.get) return this.emit({ id, type: PacketType.ret, txn, param: current });
-    this.writes.push(hex(param));
-    this.emit({ id, type: PacketType.ntfy, txn, param });
-    const stored = this.accept(id, param);
-    if (!this.appliesLate.has(id)) return void this.state.set(id, stored);
-    setTimeout(() => {
-      this.state.set(id, stored);
-      this.emit({ id, type: PacketType.ntfyActive, txn: 1, param: stored });
-    }, 50);
-  }
-}
-
-let receiver: FakeReceiver;
+let receiver: SimulatedReceiver;
 let client: InzoneClient;
 
 beforeEach(() => {
-  receiver = new FakeReceiver();
+  receiver = new SimulatedReceiver();
   client = new InzoneClient(receiver);
 });
 
@@ -136,6 +85,15 @@ test('an unsolicited NTFY reaches subscribers until they unsubscribe', async () 
   expect(events).toHaveLength(2);
 });
 
+test('a change made on the headset reaches subscribers and later reads', async () => {
+  const events: SettingEvent[] = [];
+  client.subscribe((e) => events.push(e));
+  receiver.notify('noiseControl', { mode: 'nc', ambientLevel: 20, voiceFocus: false });
+  await vi.waitFor(() => expect(events).toHaveLength(1));
+  expect(events[0]).toEqual({ key: 'noiseControl', value: { mode: 'nc', ambientLevel: 20, voiceFocus: false } });
+  expect(await client.get('noiseControl')).toEqual({ mode: 'nc', ambientLevel: 20, voiceFocus: false });
+});
+
 test('set on a read-only setting rejects with UnsupportedError', async () => {
   await expect(client.set('micMuted' as never, true as never)).rejects.toThrow(UnsupportedError);
 });
@@ -145,6 +103,7 @@ describe('silence', () => {
   afterEach(() => vi.useRealTimers());
 
   test('a missing reply rejects with TimeoutError after 1.5 s, and the next request still works', async () => {
+    receiver.state.delete(0x04);
     const pending = client.get('battery');
     const assertion = expect(pending).rejects.toThrow(TimeoutError);
     await vi.advanceTimersByTimeAsync(1499);
@@ -158,6 +117,7 @@ describe('silence', () => {
   });
 
   test('readAll returns the settings that answered and omits the silent ones', async () => {
+    for (const id of receiver.state.keys()) if (![0x21, 0x22, 0x23, 0x41].includes(id)) receiver.state.delete(id);
     const all = client.readAll();
     await vi.runAllTimersAsync();
     expect(await all).toEqual({
