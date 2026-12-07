@@ -5,6 +5,7 @@ import {
   TimeoutError,
   UnsupportedError,
   type SettingEvent,
+  type Transport,
 } from '../src/index.ts';
 import { SimulatedReceiver } from '../src/testing.ts';
 import { bytes } from './bytes.ts';
@@ -94,6 +95,16 @@ test('a change made on the headset reaches subscribers and later reads', async (
   expect(await client.get('noiseControl')).toEqual({ mode: 'nc', ambientLevel: 20, voiceFocus: false });
 });
 
+test('a headset button press while a write is applying does not end the wait for the requested value', async () => {
+  const applying = new SimulatedReceiver({ applyDelayMs: 100 });
+  const writer = new InzoneClient(applying);
+  const ambient = { mode: 'ambient', ambientLevel: 20, voiceFocus: false } as const;
+  const nc = { ...ambient, mode: 'nc' } as const;
+  const setting = writer.set('noiseControl', nc);
+  setTimeout(() => applying.notify('noiseControl', ambient), 20);
+  expect(await setting).toEqual(nc);
+});
+
 test('set on a read-only setting rejects with UnsupportedError', async () => {
   await expect(client.set('micMuted' as never, true as never)).rejects.toThrow(UnsupportedError);
 });
@@ -114,6 +125,27 @@ describe('silence', () => {
     await vi.advanceTimersByTimeAsync(1);
     await assertion;
     expect(await client.get('sidetone')).toBe(4);
+  });
+
+  test('a send that fails after its request timed out does not fail the next request', async () => {
+    const slow = new SimulatedReceiver({ replyDelayMs: 1000 });
+    let stalled = false;
+    const transport: Transport = {
+      send(body) {
+        if (stalled) return slow.send(body);
+        stalled = true;
+        return new Promise((_, reject) => setTimeout(() => reject(new Error('stalled')), 2000));
+      },
+      onReport: (cb) => slow.onReport(cb),
+      close: () => slow.close(),
+    };
+    const stalling = new InzoneClient(transport);
+    const first = stalling.get('battery');
+    const firstFails = expect(first).rejects.toThrow(TimeoutError);
+    const second = stalling.get('sidetone');
+    await vi.advanceTimersByTimeAsync(3000);
+    await firstFails;
+    expect(await second).toBe(4);
   });
 
   test('readAll returns the settings that answered and omits the silent ones', async () => {

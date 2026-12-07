@@ -51,7 +51,7 @@ export class InzoneClient {
   readonly #stopListening: () => void;
   #queue: Promise<unknown> = Promise.resolve();
   #pending: Pending | undefined;
-  #applying: { id: number; done(): void } | undefined;
+  #applying: { key: SettingKey; wanted: string; done(): void } | undefined;
   #txn = 0;
   #closed = false;
 
@@ -73,13 +73,13 @@ export class InzoneClient {
       const reason = settings[key as SettingKey].readOnlyReason ?? 'it has no documented write';
       return Promise.reject(new UnsupportedError(`${key} is read-only: ${reason}`));
     }
-    const { id, appliesAsync } = settings[key] as WritableSetting<unknown>;
+    const { appliesAsync } = settings[key] as WritableSetting<unknown>;
     return this.#serialize(async () => {
       const current = await this.#read(key);
       const before = decodeSetting(key, current);
       const next = encodeSetting(key, value, current);
       if (next.every((b, i) => b === current[i])) return before;
-      const applied = appliesAsync ? this.#applied(id) : undefined;
+      const applied = appliesAsync ? this.#applied(key, decodeSetting(key, next)) : undefined;
       await this.#request(key, PacketType.set, next);
       await applied;
       return decodeSetting(key, await this.#read(key));
@@ -125,10 +125,11 @@ export class InzoneClient {
     return (await this.#request(key, PacketType.get, NO_PARAM)).param;
   }
 
-  #applied(id: number): Promise<void> {
+  #applied(key: SettingKey, wanted: unknown): Promise<void> {
     return new Promise((resolve) => {
       const waiter = {
-        id,
+        key,
+        wanted: JSON.stringify(wanted),
         done: () => {
           clearTimeout(timer);
           if (this.#applying === waiter) this.#applying = undefined;
@@ -144,30 +145,29 @@ export class InzoneClient {
     const { id, dst } = settings[key];
     this.#txn = (this.#txn % 0xffff) + 1;
     const txn = this.#txn;
-    const reply = new Promise<Packet>((resolve, reject) => {
-      const timer = setTimeout(() => settle(() => reject(new TimeoutError(key, this.#timeoutMs))), this.#timeoutMs);
+    return new Promise<Packet>((resolve, reject) => {
       const settle = (finish: () => void) => {
         clearTimeout(timer);
-        this.#pending = undefined;
+        if (this.#pending === pending) this.#pending = undefined;
         finish();
       };
-      this.#pending = {
+      const pending: Pending = {
         id,
         txn,
         type: type === PacketType.get ? PacketType.ret : PacketType.ntfy,
         resolve: (packet) => settle(() => resolve(packet)),
         reject: (error) => settle(() => reject(error)),
       };
+      const timer = setTimeout(() => pending.reject(new TimeoutError(key, this.#timeoutMs)), this.#timeoutMs);
+      this.#pending = pending;
+      (async () => {
+        for (const body of toReportBodies(encodeCommand({ dst, id, type, txn, param }))) {
+          await this.#transport.send(body);
+        }
+      })().catch((error: unknown) =>
+        pending.reject(new InzoneError('Sending to the receiver failed.', { cause: error })),
+      );
     });
-    const sent = (async () => {
-      for (const body of toReportBodies(encodeCommand({ dst, id, type, txn, param }))) {
-        await this.#transport.send(body);
-      }
-    })();
-    sent.catch((error: unknown) =>
-      this.#pending?.reject(new InzoneError('Sending to the receiver failed.', { cause: error })),
-    );
-    return reply;
   }
 
   #onPacket(bytes: Uint8Array): void {
@@ -178,11 +178,6 @@ export class InzoneClient {
       pending.resolve(packet);
     }
     if (packet.type !== PacketType.ntfyActive) return;
-    if (this.#applying?.id === packet.id) this.#applying.done();
-    this.#emit(packet);
-  }
-
-  #emit(packet: Packet): void {
     const key = keyForId(packet.id);
     if (key === undefined) return;
     let value: SettingValue<typeof key>;
@@ -191,6 +186,7 @@ export class InzoneClient {
     } catch {
       return;
     }
+    if (this.#applying?.key === key && this.#applying.wanted === JSON.stringify(value)) this.#applying.done();
     const event = { key, value } as SettingEvent;
     for (const listener of this.#listeners) listener(event);
   }
