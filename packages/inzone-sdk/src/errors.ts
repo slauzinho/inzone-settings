@@ -42,3 +42,12 @@ export class ReceiverUnavailableError extends InzoneError {
     this.reason = reason;
   }
 }
+
+export class DescriptorMismatchError extends InzoneError {
+  override name = 'DescriptorMismatchError';
+  constructor() {
+    super(
+      'Output report 0x02 on this receiver is not owned by the 0xFF04 settings collection alone. Nothing was sent.',
+    );
+  }
+}

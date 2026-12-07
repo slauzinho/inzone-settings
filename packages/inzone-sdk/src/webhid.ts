@@ -1,13 +1,23 @@
 import type { Transport } from './client.ts';
 import { CONTROL_USAGE_PAGE, classifyReceiver } from './device.ts';
-import { ReceiverUnavailableError } from './errors.ts';
+import { DescriptorMismatchError, ReceiverUnavailableError } from './errors.ts';
 import { CONTROL_REPORT_ID } from './packet.ts';
+
+const declaresControlOutput = (c: HIDCollectionInfo): boolean =>
+  (c.outputReports ?? []).some((r) => r.reportId === CONTROL_REPORT_ID) ||
+  (c.children ?? []).some(declaresControlOutput);
+
+export function hasControlCollection(device: { collections: readonly HIDCollectionInfo[] }): boolean {
+  return device.collections.some((c) => c.usagePage === CONTROL_USAGE_PAGE);
+}
 
 export async function openWebHidTransport(device: HIDDevice): Promise<Transport> {
   const mode = classifyReceiver(device);
   if (mode === undefined) throw new ReceiverUnavailableError('absent');
-  if (mode === 'other' || !device.collections.some((c) => c.usagePage === CONTROL_USAGE_PAGE)) {
-    throw new ReceiverUnavailableError('other-mode');
+  if (mode === 'other' || !hasControlCollection(device)) throw new ReceiverUnavailableError('other-mode');
+  const owners = device.collections.filter(declaresControlOutput);
+  if (owners.length === 0 || owners.some((c) => c.usagePage !== CONTROL_USAGE_PAGE)) {
+    throw new DescriptorMismatchError();
   }
   if (!device.opened) await device.open();
   return {
