@@ -80,3 +80,40 @@ test('a reply that cannot be decoded ends the read with the reason instead of lo
   const failing = startDeviceSession(new InzoneClient(broken));
   await vi.waitFor(() => expect(failing.getState().load.status).toBe('failed'));
 });
+
+function sessionWith(receiver: SimulatedReceiver, timeoutMs?: number) {
+  return startDeviceSession(new InzoneClient(receiver, timeoutMs === undefined ? {} : { timeoutMs }));
+}
+
+test('a headset change that arrives while the settings load wins over the older read', async () => {
+  const slow = new SimulatedReceiver({ replyDelayMs: 5 });
+  const send = slow.send.bind(slow);
+  slow.send = async (body) => {
+    await send(body);
+    if (body[8] === settings.balance.id && body[9] === 0x01) setTimeout(() => slow.notify('balance', 80), 10);
+  };
+  const loading = sessionWith(slow);
+  await vi.waitFor(() => expect(loading.getState().load.status).toBe('done'));
+  expect(loading.getState().values.balance).toBe(80);
+});
+
+test('a refresh drops a setting that no longer answers instead of keeping its old value', async () => {
+  const fading = new SimulatedReceiver();
+  const refreshing = sessionWith(fading, 20);
+  await vi.waitFor(() => expect(refreshing.getState().load.status).toBe('done'));
+  expect(refreshing.getState().values.sidetone).toBe(4);
+  fading.state.delete(settings.sidetone.id);
+  await refreshing.refresh();
+  expect(refreshing.getState().values.sidetone).toBeUndefined();
+  expect(refreshing.getState().values.balance).toBe(20);
+});
+
+test('a write that the headset applies after set() gave up clears its error when the requested value arrives', async () => {
+  const late = new SimulatedReceiver({ applyDelayMs: 100 });
+  const writing = sessionWith(late, 30);
+  await vi.waitFor(() => expect(writing.getState().load.status).toBe('done'));
+  await writing.write('voiceGuidance', false);
+  expect(writing.getState().writes.voiceGuidance).toMatchObject({ status: 'failed', message: NOT_APPLIED });
+  await vi.waitFor(() => expect(writing.getState().values.voiceGuidance).toBe(false));
+  expect(writing.getState().writes.voiceGuidance).toBeUndefined();
+});

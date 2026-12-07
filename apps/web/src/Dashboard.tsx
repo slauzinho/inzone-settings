@@ -35,17 +35,18 @@ export function Dashboard({ session }: { session: DeviceSession }) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const { values, load } = state;
   const reading = load.status === 'reading';
+  const firstRead = reading && Object.keys(values).length === 0;
   return (
     <div className="dashboard">
       <header className="masthead">
         <h1>{values.model?.name ?? 'INZONE headset'}</h1>
-        {!reading && <Summary values={values} />}
+        {!firstRead && <Summary values={values} />}
       </header>
       <div className="layout">
         <StatusRail values={values} reading={reading} onRefresh={() => void session.refresh()} />
         <main className="settings">
           {load.status === 'failed' && <p className="load-failed">Reading the headset failed. {load.message}</p>}
-          {reading ? <p className="loading">Reading the headset</p> : <Settings state={state} session={session} />}
+          {firstRead ? <p className="loading">Reading the headset</p> : <Settings state={state} session={session} />}
           <Equalizer />
         </main>
       </div>
