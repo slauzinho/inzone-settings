@@ -1,8 +1,20 @@
 {
-  "name": "inzone-poc",
+  "name": "inzone-web",
   "private": true,
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test -w inzone-sdk && node --test poc/*.test.mjs",
+    "typecheck": "npm run typecheck -w inzone-sdk && tsc --noEmit -p .",
+    "hw:roundtrip": "tsx scripts/hw-roundtrip.ts"
+  },
   "dependencies": {
     "node-hid": "^3.4.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }

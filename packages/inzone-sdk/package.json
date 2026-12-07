@@ -1,0 +1,31 @@
+{
+  "name": "inzone-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Typed protocol SDK for the Sony INZONE H9 II USB receiver. Not affiliated with Sony.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "node-hid": "^3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "node-hid": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/w3c-web-hid": "^1.0.7",
+    "node-hid": "^3.4.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
