@@ -21,7 +21,8 @@ export type ConnectionEvent<D extends Receiver = Receiver> =
   | { type: 'open-failed'; device: D; message: string }
   | { type: 'disconnected'; device: D };
 
-export const NO_SETTINGS_INTERFACE = 'The chosen receiver exposes no settings interface. Unplug it, plug it back in, and choose it again.';
+export const NO_SETTINGS_INTERFACE =
+  'The chosen receiver exposes no settings interface. Unplug it, plug it back in, and choose it again.';
 
 export function connectionReducer<D extends Receiver>(state: Connection<D>, event: ConnectionEvent<D>): Connection<D> {
   if (state.status === 'unsupported') return state;

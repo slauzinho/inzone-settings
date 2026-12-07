@@ -28,7 +28,9 @@ function fakeDevice(mode: ReceiverMode, collections: HIDCollectionInfo[], receiv
       await receiver.send(body);
     },
     addEventListener(_type: string, listener: (event: { reportId: number; data: DataView }) => void) {
-      receiver?.onReport((reportId, body) => listener({ reportId, data: new DataView(body.buffer, body.byteOffset, body.byteLength) }));
+      receiver?.onReport((reportId, body) =>
+        listener({ reportId, data: new DataView(body.buffer, body.byteOffset, body.byteLength) }),
+      );
     },
     removeEventListener() {},
   };

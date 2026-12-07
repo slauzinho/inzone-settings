@@ -86,12 +86,9 @@ export function deviceReducer(state: DeviceState, event: DeviceEvent): DeviceSta
       const key = event.change.key as WritableKey;
       const write = state.writes[key];
       if (write?.seq !== event.seq) return next;
-      const kept = write.status === 'writing' && !same(write.requested, event.change.value);
-      return withWrite(
-        next,
-        key,
-        kept ? ({ status: 'failed', seq: event.seq, requested: write.requested, message: NOT_APPLIED } as Write<typeof key>) : undefined,
-      );
+      if (write.status !== 'writing' || same(write.requested, event.change.value)) return withWrite(next, key, undefined);
+      const failed = { status: 'failed', seq: event.seq, requested: write.requested, message: NOT_APPLIED };
+      return withWrite(next, key, failed as Write<typeof key>);
     }
     case 'write-failed': {
       const write = state.writes[event.key];
